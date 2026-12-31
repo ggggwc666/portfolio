@@ -333,6 +333,9 @@
   .pbtn.close:hover{background:rgba(200,69,47,.18);border-color:#c8452f;color:#fff}
   .player-stage{flex:1;min-height:0;padding:0;background:#120e0a}
   .player-stage iframe{display:block;width:100%;height:100%;border:0;background:#120e0a}
+  .player-stage video{display:none;width:100%;height:100%;background:#120e0a;object-fit:contain}
+  .player-stage.video-mode iframe{display:none}
+  .player-stage.video-mode video{display:block}
   @media(max-width:620px){.player-left b{max-width:36vw}.pbtn{padding:6px 9px;font-size:9px}}
 
   #toast{
@@ -686,6 +689,7 @@
   </div>
   <div class="player-stage" id="plStage">
     <iframe id="plFrame" title="作品预览" allow="fullscreen; pointer-lock; gamepad; autoplay" allowfullscreen></iframe>
+    <video id="plVideo" controls playsinline preload="none"></video>
   </div>
 </div>
 
@@ -693,6 +697,7 @@
 <div id="seed-src" style="display:none" aria-hidden="true">
   <img src="assets/gesichter-cover.png" alt="包豪斯表情 · 互动工作台" data-seed="gesichter">
   <img src="assets/doodle-cover.jpg" alt="涂鸦大乱斗 · Doodle Mayhem" data-seed="doodle">
+  <img src="assets/mixue-cover.jpg" alt="蜜雪冰城 · 动态图形" data-seed="mixue">
 </div>
 
 <div id="toast"></div>
@@ -702,12 +707,24 @@
   'use strict';
 
   /* ================= 基础配置 ================= */
-  var CATS = ['交互编程','海报设计','拼贴手绘','三维建模','动画','摄影','其他'];
+  var CATS = ['交互编程','AE动态图形','海报设计','拼贴手绘','三维建模','动画','摄影','其他'];
   var DB_NAME = 'portfolio_db';
   var STORE = 'works';
   var LS_PROFILE = 'portfolio_profile_v1';
   /* 内置作品：不依赖浏览器存储，打开就有；封面和作品文件都随页面打包 */
   var SEEDS = [
+    {
+      key: 'mixue',
+      title: '蜜雪冰城 · 动态图形',
+      cat: 'AE动态图形',
+      desc: '半分钟的雪王动态图形练习：品牌角色出场，五款产品在竖排分屏里依次滑过，字幕和图形跟着节拍弹入，红白品牌色一以贯之。',
+      tools: 'After Effects · 动态图形',
+      year: '2026',
+      cover: 'assets/mixue-cover.jpg',
+      video: 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/C4FVbofQEoosN4xdAYNcpbspn1e',
+      videoLocal: 'works/motion/mixue.mp4',
+      stamp: 1798800000000
+    },
     {
       key: 'doodle',
       title: '涂鸦大乱斗 · Doodle Mayhem',
@@ -957,9 +974,9 @@
       thumb.appendChild(tag);
       var zoom = document.createElement('span');
       zoom.className = 'zoom';
-      zoom.textContent = '看大图 ↗';
+      zoom.textContent = w.video ? '播放 ▶' : '看大图 ↗';
       thumb.appendChild(zoom);
-      thumb.addEventListener('click', function(){ openLb(i); });
+      thumb.addEventListener('click', function(){ if(w.video){ openVideo(w); }else{ openLb(i); } });
 
       var cap = document.createElement('div');
       cap.className = 'cap';
@@ -983,7 +1000,13 @@
       bot.appendChild(meta);
       var acts = document.createElement('div');
       acts.className = 'acts';
-      if(w.play){
+      if(w.video){
+        var vidBtn = document.createElement('button');
+        vidBtn.className = 'linkbtn play';
+        vidBtn.textContent = '播放 ▶';
+        vidBtn.addEventListener('click', function(){ openVideo(w); });
+        acts.appendChild(vidBtn);
+      }else if(w.play){
         var playBtn = document.createElement('button');
         playBtn.className = 'linkbtn play';
         playBtn.textContent = '试玩 ▶';
@@ -1058,6 +1081,11 @@
   function playPath(s){
     return (location.protocol === 'file:') ? (s.playLocal || s.play) : s.play;
   }
+  /* 视频作品：线上走托管链接，离线包走本地文件；两边都有时优先当前环境能取到的那个 */
+  function videoPath(s){
+    var remote = s.video || '', local = s.videoLocal || '';
+    return (location.protocol === 'file:') ? (local || remote) : (remote || local);
+  }
   function builtinWorks(){
     var hidden = hiddenKeys(), edits = builtinEdits();
     return SEEDS.filter(function(s){ return hidden.indexOf(s.key) < 0; }).map(function(s){
@@ -1070,6 +1098,7 @@
         tools: e.tools || s.tools,
         year: e.year || s.year,
         link: s.link, play: playPath(s), src: s.cover,
+        video: s.video ? videoPath(s) : '', videoLocal: s.videoLocal || '', videoRemote: s.video || '',
         createdAt: s.stamp
       };
     });
@@ -1297,7 +1326,11 @@
     $('#lbMeta').textContent = [w.cat, w.tools, w.year].filter(Boolean).join(' · ');
     $('#lbIndex').textContent = ('0' + (lbIdx + 1)).slice(-2) + ' / ' + ('0' + lbList.length).slice(-2);
     var btn = $('#lbOpenLink');
-    if(w.play){
+    if(w.video){
+      btn.style.display = 'inline-flex';
+      btn.textContent = '播放视频';
+      btn.onclick = function(){ closeLb(); openVideo(w); };
+    }else if(w.play){
       btn.style.display = 'inline-flex';
       btn.textContent = '站内试玩';
       btn.onclick = function(){ closeLb(); openPlayer(w.play, w.title, w.link); };
@@ -1321,8 +1354,18 @@
   }
 
   /* ================= 站内播放器 ================= */
+  function stopVideo(){
+    var v = $('#plVideo');
+    if(!v){ return; }
+    try{ v.pause(); }catch(e){}
+    v.onerror = null;
+    v.removeAttribute('src');
+    try{ v.load(); }catch(e){}
+  }
   function openPlayer(path, title, out){
     if(!path){ return; }
+    stopVideo();
+    $('#plStage').classList.remove('video-mode');
     $('#plTitle').textContent = title || '作品';
     $('#plOut').href = out || path;
     $('#plFrame').src = path;
@@ -1330,9 +1373,32 @@
     $('#player').setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
   }
+  /* 视频作品：走 <video>，不塞 iframe */
+  function openVideo(w){
+    if(!w || !w.video){ return; }
+    var v = $('#plVideo');
+    $('#plTitle').textContent = w.title || '作品';
+    $('#plOut').href = w.videoRemote || w.video;
+    $('#plFrame').src = 'about:blank';
+    $('#plStage').classList.add('video-mode');
+    v.onerror = function(){
+      var remote = w.videoRemote || w.video;
+      if(remote && v.getAttribute('src') !== remote){ v.onerror = null; v.src = remote; v.play(); }
+    };
+    v.preload = 'metadata';
+    v.src = w.video;
+    try{ v.load(); }catch(e){}
+    try{ v.currentTime = 0; }catch(e){}
+    v.play().catch(function(){});
+    $('#player').classList.add('open');
+    $('#player').setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  }
   function closePlayer(){
     $('#player').classList.remove('open');
     $('#player').setAttribute('aria-hidden', 'true');
+    stopVideo();
+    $('#plStage').classList.remove('video-mode');
     $('#plFrame').src = 'about:blank';
     if(!$('#lightbox').classList.contains('open')){ document.body.style.overflow = ''; }
   }
