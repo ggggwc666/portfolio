@@ -345,11 +345,79 @@
   .warn{display:none;background:#f6e7d2;border:1px solid #e0c6a0;color:#73512a;font-size:12px;padding:10px 14px;margin-bottom:20px}
   .warn.show{display:block}
 
-  .fade{opacity:0;transform:translateY(16px);transition:opacity .85s ease,transform .85s cubic-bezier(.2,.7,.3,1)}
+  /* ---------------- 进场动效 ---------------- */
+  .fade{
+    opacity:0;transform:translateY(18px);
+    transition:opacity .9s ease var(--d,0s),transform .9s cubic-bezier(.2,.7,.3,1) var(--d,0s);
+  }
   .fade.in{opacity:1;transform:none}
+  body.lock{overflow:hidden}
+
+  /* 开场纸幕 */
+  .intro{
+    position:fixed;inset:0;z-index:200;background:var(--paper);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+    transition:transform 1.05s cubic-bezier(.76,0,.24,1);will-change:transform;
+  }
+  .intro::before{
+    content:'';position:absolute;inset:0;pointer-events:none;opacity:.2;mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n2'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n2)' opacity='0.55'/%3E%3C/svg%3E");
+  }
+  .intro::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;background:rgba(168,64,42,.4)}
+  .intro-marks{display:flex;font-family:var(--serif);font-weight:700;font-size:clamp(36px,6.6vw,64px);letter-spacing:.14em;line-height:1}
+  .intro-marks span{display:inline-block;opacity:0;transform:translateY(20px) rotate(3deg);animation:markIn .95s cubic-bezier(.2,.7,.3,1) forwards;animation-delay:calc(var(--i) * .1s + .06s)}
+  .intro-sub{opacity:0;animation:fadeUp .8s ease .5s forwards}
+  .intro-bar{width:min(210px,44vw);height:1px;background:rgba(168,64,42,.18);overflow:hidden;margin-top:8px}
+  .intro-bar i{display:block;width:100%;height:100%;background:var(--rust);transform:scaleX(0);transform-origin:left;animation:barGo 1s cubic-bezier(.36,0,.16,1) .45s forwards}
+  .intro-foot{position:absolute;bottom:clamp(20px,4vw,34px);opacity:0;animation:fadeUp .8s ease .7s forwards}
+  .intro-top{
+    position:absolute;top:clamp(16px,3vw,28px);left:clamp(18px,4.4vw,52px);right:clamp(18px,4.4vw,52px);
+    display:flex;justify-content:space-between;color:var(--faint);opacity:0;animation:fadeUp .8s ease .3s forwards;
+  }
+  .intro.lift{transform:translateY(-101%)}
+  @keyframes markIn{from{opacity:0;transform:translateY(20px) rotate(3deg)}to{opacity:1;transform:none}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  @keyframes barGo{to{transform:scaleX(1)}}
+
+  /* 手绘下划线描出来 */
+  .squiggle path{stroke-dasharray:246;stroke-dashoffset:246;transition:stroke-dashoffset 1.15s ease var(--d,0s)}
+  .squiggle.in path{stroke-dashoffset:0}
+
+  /* 相纸落桌 */
+  @keyframes print1{from{opacity:0;transform:translate(30px,42px) rotate(-9deg) scale(.94)}to{opacity:1;transform:rotate(-2.2deg)}}
+  @keyframes print2{from{opacity:0;transform:translate(-26px,-30px) rotate(8deg) scale(.94)}to{opacity:1;transform:rotate(2.6deg)}}
+  @keyframes print3{from{opacity:0;transform:translate(26px,44px) rotate(-7deg) scale(.94)}to{opacity:1;transform:rotate(-1.4deg)}}
+  .hero-visual:not(.in) .print{opacity:0}
+  .hero-visual.in .print.p1{animation:print1 1.1s cubic-bezier(.16,.9,.28,1) .15s backwards}
+  .hero-visual.in .print.p2{animation:print2 1.1s cubic-bezier(.16,.9,.28,1) .28s backwards}
+  .hero-visual.in .print.p3{animation:print3 1.1s cubic-bezier(.16,.9,.28,1) .4s backwards}
+  .hero-visual .tape,.hero-visual .stamp,.hero-visual .vlabel{opacity:0;transition:opacity .9s ease}
+  .hero-visual.in .tape{opacity:1;transition-delay:.75s}
+  .hero-visual.in .stamp{opacity:1;transition-delay:.95s}
+  .hero-visual.in .vlabel{opacity:1;transition-delay:1.05s}
+
+  /* 滚动进场 */
+  .rev{opacity:0;transform:translateY(24px);transition:opacity .95s ease,transform .95s cubic-bezier(.2,.7,.3,1)}
+  .rev.in{opacity:1;transform:none}
+
+  @media(prefers-reduced-motion:reduce){
+    .intro{display:none!important}
+    .fade,.rev{opacity:1!important;transform:none!important;transition:none!important}
+    .hero-visual .print,.hero-visual .tape,.hero-visual .stamp,.hero-visual .vlabel{opacity:1!important;animation:none!important;transition:none!important}
+    .squiggle path{stroke-dashoffset:0!important;transition:none!important}
+  }
 </style>
 </head>
 <body>
+
+<!-- ===== 开场纸幕 ===== -->
+<div class="intro" id="intro" aria-hidden="true">
+  <div class="intro-top mono"><span>Portfolio — Cover</span><span>2026</span></div>
+  <div class="intro-marks"><span style="--i:0">作</span><span style="--i:1">品</span><span style="--i:2">集</span></div>
+  <div class="intro-sub mono">Portfolio · 2026 · 数字媒体艺术</div>
+  <div class="intro-bar"><i></i></div>
+  <div class="intro-foot mono">Selected Works · Upload Yours</div>
+</div>
 
 <header class="nav">
   <div class="nav-in">
@@ -1482,12 +1550,92 @@
     render();
   });
 
-  requestAnimationFrame(function(){
-    $$('.hero-title, .squiggle, .hero-subline, .hero-intro, .hero-actions, .hero-meta, .hero-visual').forEach(function(el){
-      el.classList.add('fade');
-      requestAnimationFrame(function(){ el.classList.add('in'); });
-    });
-  });
+  /* ================= 进场动效 ================= */
+  (function(){
+    var intro = document.getElementById('intro');
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var seen = false;
+    try{
+      seen = sessionStorage.getItem('pf_intro') === '1';
+      sessionStorage.setItem('pf_intro', '1');
+    }catch(e){}
+
+    /* 首屏按节奏浮上来，手写线随后描出 */
+    var seq = [
+      ['.hero-kicker', 0],
+      ['.hero-title', .1],
+      ['.squiggle', .26],
+      ['.hero-subline', .32],
+      ['.hero-intro', .38],
+      ['.hero-actions', .46],
+      ['.hero-meta', .54]
+    ];
+    function playHero(){
+      seq.forEach(function(pair){
+        var el = document.querySelector(pair[0]);
+        if(!el) return;
+        el.style.setProperty('--d', pair[1] + 's');
+        el.classList.add('fade');
+      });
+      var vis = document.querySelector('.hero-visual');
+      if(vis){ vis.classList.add('in'); }
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){
+          seq.forEach(function(pair){
+            var el = document.querySelector(pair[0]);
+            if(el){ el.classList.add('in'); }
+          });
+          document.body.classList.remove('lock');
+        });
+      });
+    }
+    function dropIntro(){
+      if(intro && intro.parentNode){ intro.parentNode.removeChild(intro); }
+      intro = null;
+    }
+    function liftIntro(){
+      if(intro){ intro.classList.add('lift'); }
+      playHero();
+      setTimeout(dropIntro, 1150);
+    }
+
+    if(reduce || seen){
+      dropIntro();
+      playHero();
+    }else{
+      document.body.classList.add('lock');
+      try{ window.scrollTo(0, 0); }catch(e){}
+      setTimeout(liftIntro, 1520);
+    }
+
+    /* 章节随滚动浮现 */
+    var revTargets = document.querySelectorAll('.sec-head, .marquee, .about-grid > .quote, .about-grid > .about-card, footer .wordmark');
+    function revealVisible(){
+      Array.prototype.forEach.call(revTargets, function(el){
+        if(el.classList.contains('in')) return;
+        var r = el.getBoundingClientRect();
+        if(r.top < window.innerHeight * 1.15 && r.bottom > -120){ el.classList.add('in'); }
+      });
+    }
+    if(!reduce){
+      Array.prototype.forEach.call(revTargets, function(el){ el.classList.add('rev'); });
+      if('IntersectionObserver' in window){
+        var io = new IntersectionObserver(function(entries){
+          entries.forEach(function(en){
+            if(en.isIntersecting){
+              en.target.classList.add('in');
+              io.unobserve(en.target);
+            }
+          });
+        }, {threshold:.16, rootMargin:'0px 0px -6% 0px'});
+        Array.prototype.forEach.call(revTargets, function(el){ io.observe(el); });
+      }
+      window.addEventListener('load', function(){ setTimeout(revealVisible, 80); });
+      window.addEventListener('resize', revealVisible);
+      setTimeout(revealVisible, 400);
+    }
+  })();
+
 })();
 </script>
 </body>
