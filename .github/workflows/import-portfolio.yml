@@ -1,0 +1,88 @@
+name: 1-import-portfolio
+on:
+  push:
+    paths:
+      - '.github/workflows/import-portfolio.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 抓取图片与脚本
+        run: |
+          set -euo pipefail
+          BASE="https://vcn8uu58efdx.doubao.link/app/app_17n0ftju4dv"
+          mkdir -p assets works/gesichter works/doodle/css works/doodle/js
+          files="assets/doodle-cover.jpg assets/gesichter-cover.png works/gesichter/p5.js works/gesichter/p5.sound.min.js works/gesichter/sketch.js works/gesichter/style.css works/gesichter/workbench.js works/doodle/css/style.css works/doodle/js/art.js works/doodle/js/audio.js works/doodle/js/game.js"
+          for f in $files; do
+            echo "-> $f"
+            curl -fsSL --retry 5 --retry-delay 3 "$BASE/$f" -o "$f"
+          done
+          du -b $files
+
+      - name: 还原 HTML（去掉平台注入的外壳）
+        run: |
+          python3 - <<'PY'
+          import re, pathlib, urllib.request
+          BASE = "https://vcn8uu58efdx.doubao.link/app/app_17n0ftju4dv/"
+          MARKERS = [
+              r"<script>\s*window\.MIAODA_APP_SETTINGS=",
+              r'<script id="ccm-html-header-ssr-bootstrap">',
+              r'<script src="https://lf3-short\.ibytedapm\.com/slardar/[^"]*"[^>]*></script>',
+              r"<script>if\(window\.Slardar\)",
+              r"<script>\(function\(e,t\)\{e\.LogAnalyticsObject=",
+              r"<script>window\.appId=",
+              r'<script>"use strict";var MiaodaRuntime=',
+              r'<script type="application/json" id="__srcmap">',
+          ]
+          FONT = re.compile(r'<link rel="stylesheet" href="https://miaoda\.feishu\.cn/fonts/css2[^"]*"[^>]*>')
+
+          def clean(html, keep_fonts):
+              t = re.sub(r'\s*data-inspector-id="[^"]*"', "", html)
+              for mk in MARKERS:
+                  t = re.sub(mk + r".*?</script>", "", t, flags=re.S)
+              t = re.sub(r"<base[^>]*>", "", t)
+              t = re.sub(r'<meta[^>]*property="og:[^"]*"[^>]*>', "", t)
+              t = re.sub(r'<link rel="icon" href="https://[^"]*"[^>]*>', "", t)
+              hits = FONT.findall(t)
+              if keep_fonts == 0:
+                  t = FONT.sub("", t)
+              elif len(hits) > keep_fonts:
+                  drop = len(hits) - keep_fonts
+                  counter = {"n": 0}
+                  def repl(m):
+                      counter["n"] += 1
+                      return "" if counter["n"] <= drop else m.group(0)
+                  t = FONT.sub(repl, t)
+              return t
+
+          for url, out, keep in [
+              ("index.html", "index.html", 1),
+              ("works/gesichter/index.html", "works/gesichter/index.html", 0),
+              ("works/doodle/index.html", "works/doodle/index.html", 0),
+          ]:
+              req = urllib.request.Request(BASE + url, headers={"User-Agent": "Mozilla/5.0"})
+              html = urllib.request.urlopen(req, timeout=60).read().decode("utf-8")
+              text = clean(html, keep)
+              p = pathlib.Path(out)
+              p.parent.mkdir(parents=True, exist_ok=True)
+              with open(out, "w", encoding="utf-8", newline="\n") as fp:
+                  fp.write(text)
+              print(out, len(text))
+          PY
+
+      - name: 提交结果
+        run: |
+          set -euo pipefail
+          git config user.name "portfolio-import"
+          git config user.email "action@github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "import portfolio site files"
+          git push origin HEAD:main
