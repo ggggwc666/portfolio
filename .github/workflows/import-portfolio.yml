@@ -1,5 +1,5 @@
 name: 1-import-portfolio
-# 触发标记：2026-12-31 更新进场动效；抓取步骤加重试
+# 触发标记：2026-12-31 加入「AE动态图形」视频作品；新增封面与视频抓取
 on:
   push:
     paths:
@@ -19,8 +19,8 @@ jobs:
         run: |
           set -uo pipefail
           BASE="https://vcn8uu58efdx.doubao.link/app/app_17n0ftju4dv"
-          mkdir -p assets works/gesichter works/doodle/css works/doodle/js
-          files="assets/doodle-cover.jpg assets/gesichter-cover.png works/gesichter/p5.js works/gesichter/p5.sound.min.js works/gesichter/sketch.js works/gesichter/style.css works/gesichter/workbench.js works/doodle/css/style.css works/doodle/js/art.js works/doodle/js/audio.js works/doodle/js/game.js"
+          mkdir -p assets works/gesichter works/doodle/css works/doodle/js works/motion
+          files="assets/doodle-cover.jpg assets/gesichter-cover.png assets/mixue-cover.jpg works/gesichter/p5.js works/gesichter/p5.sound.min.js works/gesichter/sketch.js works/gesichter/style.css works/gesichter/workbench.js works/doodle/css/style.css works/doodle/js/art.js works/doodle/js/audio.js works/doodle/js/game.js"
           fail=0
           for f in $files; do
             ok=0
@@ -35,6 +35,22 @@ jobs:
           done
           du -b $files
           exit $fail
+
+      - name: 抓取视频作品（蜜雪冰城 · AE动态图形）
+        run: |
+          set -uo pipefail
+          mkdir -p works/motion
+          URL="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/C4FVbofQEoosN4xdAYNcpbspn1e"
+          ok=0
+          for i in 1 2 3 4 5; do
+            if curl -fsSL --max-time 300 \
+                 --retry 5 --retry-delay 4 --retry-all-errors \
+                 -H "User-Agent: Mozilla/5.0" \
+                 "$URL" -o works/motion/mixue.mp4; then ok=1; break; fi
+            echo "retry $i for video"; sleep 8
+          done
+          ls -l works/motion/mixue.mp4 || true
+          exit $((1 - ok))
 
       - name: 还原 HTML（去掉平台注入的外壳）
         run: |
@@ -104,5 +120,5 @@ jobs:
           git config user.email "action@github.com"
           git add -A
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
-          git commit -m "sync: 作品集进场动效"
+          git commit -m "sync: 作品集加入 AE动态图形视频作品"
           git push origin HEAD:main
