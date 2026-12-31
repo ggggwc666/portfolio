@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GESICHTER · 包豪斯表情互动工作台</title>
+    <link rel="stylesheet" type="text/css" href="style.css" />
+    <script src="p5.js"></script>
+    <script src="p5.sound.min.js"></script>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <div class="brand-text">
+            <h1>GESICHTER <span>· 包豪斯表情工作台</span></h1>
+            <p>BAUHAUS EXPRESSION LAB / INTERACTIVE WORKBENCH · 1923</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="btn-immersive" class="btn btn-ghost" type="button" title="隐藏控制台，只看作品">沉浸模式</button>
+          <button id="btn-reset" class="btn btn-ghost" type="button" title="恢复初始参数">重置</button>
+          <button id="btn-save" class="btn btn-red" type="button" title="导出当前画面为 PNG">导出 PNG <span class="btn-key">S</span></button>
+        </div>
+      </header>
+
+      <main class="layout">
+        <section class="stage" aria-label="作品画布">
+          <div class="stage-head">
+            <span class="tag">LIVE CANVAS / 380 × 570</span>
+            <span id="stage-status" class="stage-status">互动表情 · 待机</span>
+          </div>
+          <div class="canvas-frame">
+            <div id="canvas-holder"></div>
+          </div>
+          <div class="stage-foot">
+            <div class="shortcuts">
+              <span><kbd>移动</kbd> 换表情</span>
+              <span><kbd>摸/挠</kbd> 分区互动</span>
+              <span><kbd>连点</kbd> 拍脸</span>
+              <span><kbd>R</kbd> 随机</span>
+              <span><kbd>B</kbd> 换背景</span>
+              <span><kbd>S</kbd> 导出</span>
+            </div>
+            <span id="fps" class="fps">60 FPS</span>
+          </div>
+        </section>
+
+        <aside class="panel" aria-label="控制台">
+          <div class="panel-intro">
+            <span class="panel-num">01 / CONTROL</span>
+            <h2>互动控制台</h2>
+            <p>像汤姆猫一样摸头、拽耳朵、挠痒痒、点鼻子，还能打字或开麦克风让它跟着说话。</p>
+          </div>
+
+          <div class="mode-switch">
+            <button id="mode-react" class="mode-btn active" type="button">互动表情</button>
+            <button id="mode-story" class="mode-btn" type="button">一拳剧场</button>
+          </div>
+
+          <!-- 默片小剧场 -->
+          <section class="block block-story">
+            <div class="block-head"><span class="dot dot-red"></span><h3>一拳简史 · 小剧场</h3><small>STORY</small></div>
+            <p id="story-note" class="story-note">切到「一拳剧场」即可播放这段五幕剧情</p>
+            <div id="story-steps" class="story-steps"></div>
+            <div class="story-card">
+              <div id="story-title" class="story-title"></div>
+              <div id="story-caption" class="story-caption"></div>
+            </div>
+            <div class="story-actions">
+              <button id="btn-next-act" class="btn btn-story-next" type="button">下一幕 →</button>
+              <button id="btn-story-auto" class="btn btn-story-auto" type="button">▶ 自动演出</button>
+              <button id="btn-story-reset" class="btn btn-mini" type="button">重播</button>
+            </div>
+            <div id="story-toggles" class="chip-grid"></div>
+          </section>
+
+          <!-- 表情预设 -->
+          <section class="block">
+            <div class="block-head"><span class="dot dot-red"></span><h3>表情预设</h3><small>EXPRESSION</small></div>
+            <div id="expression-grid" class="expression-grid"></div>
+            <div class="react-box">
+              <div class="react-head"><span>当前触发</span><strong id="react-desc">待机 · 移动鼠标试试</strong></div>
+              <div class="trigger-list">
+                <span>悬停脸 → 开心</span>
+                <span>停脸颊 → 害羞</span>
+                <span>靠近额头 → 惊讶</span>
+                <span>快速甩动 → 愤怒</span>
+                <span>静止 2.5s → 困倦</span>
+                <span>连点 / 点空白 → 挨一拳</span>
+              </div>
+              <button id="btn-lock-mood" class="btn btn-mini" type="button">锁定所选表情</button>
+            </div>
+          </section>
+
+          <!-- 分区触摸 & 跟读 -->
+          <section class="block block-talk">
+            <div class="block-head"><span class="dot dot-yellow"></span><h3>分区触摸 · 汤姆猫式</h3><small>TOUCH</small></div>
+            <p class="talk-hint">按住不同部位可连续抚摸 / 挠痒，同一部位快速连点就是拍脸。</p>
+            <div class="touch-map">
+              <span><b>摸头顶</b> 咕噜眯眼</span>
+              <span><b>拽耳朵</b> 歪头拉长</span>
+              <span><b>戳眼睛</b> 缩一下</span>
+              <span><b>点鼻子</b> 哔！弹红</span>
+              <span><b>挠脸颊</b> 大笑发抖</span>
+              <span><b>挠下巴</b> 嘿嘿张嘴</span>
+            </div>
+            <div class="talk-divider"><span>跟读说话</span><small>TALK BACK</small></div>
+            <div class="talk-row">
+              <input id="talk-input" type="text" maxlength="26" placeholder="打一句话，让它张嘴念…" />
+              <button id="btn-talk" class="btn btn-talk-send" type="button">念出来</button>
+            </div>
+            <div class="talk-row">
+              <button id="btn-mic" class="btn btn-mini" type="button">麦克风跟读</button>
+              <span id="mic-status" class="mic-status"></span>
+            </div>
+          </section>
+
+          <!-- 背景动效 -->
+          <section class="block">
+            <div class="block-head"><span class="dot dot-blue"></span><h3>背景动效</h3><small>BACKDROP</small></div>
+            <div id="bg-grid" class="bg-grid"></div>
+            <div class="slider-list">
+              <label class="slider-row"><span>背景速度</span><input type="range" id="s-bgspeed" min="0.2" max="2.5" step="0.1" /><output id="o-bgspeed"></output></label>
+            </div>
+            <p class="bg-hint">按 <b>B</b> 键轮换六种背景；表情越激烈，背景转得越快。</p>
+          </section>
+
+          <!-- 配色 -->
+          <section class="block">
+            <div class="block-head"><span class="dot dot-blue"></span><h3>配色方案</h3><small>PALETTE</small></div>
+            <div id="palette-presets" class="palette-presets"></div>
+            <div class="color-grid">
+              <label class="color-field"><span>纸底 PAPER</span><input type="color" id="c-paper" /></label>
+              <label class="color-field"><span>线条 INK</span><input type="color" id="c-ink" /></label>
+              <label class="color-field"><span>红 RED</span><input type="color" id="c-red" /></label>
+              <label class="color-field"><span>蓝 BLUE</span><input type="color" id="c-blue" /></label>
+              <label class="color-field"><span>黄 YELLOW</span><input type="color" id="c-yellow" /></label>
+            </div>
+          </section>
+
+          <!-- 几何参数 -->
+          <section class="block">
+            <div class="block-head"><span class="dot dot-yellow"></span><h3>几何参数</h3><small>FORM</small></div>
+            <div class="slider-list">
+              <label class="slider-row"><span>头部大小</span><input type="range" id="s-head" min="200" max="300" step="1" /><output id="o-head"></output></label>
+              <label class="slider-row"><span>眼睛大小</span><input type="range" id="s-eye" min="40" max="80" step="1" /><output id="o-eye"></output></label>
+              <label class="slider-row"><span>嘴巴宽度</span><input type="range" id="s-mouth" min="48" max="96" step="1" /><output id="o-mouth"></output></label>
+            </div>
+            <div id="part-toggles" class="chip-grid"></div>
+          </section>
+
+          <!-- 交互参数 -->
+          <section class="block">
+            <div class="block-head"><span class="dot dot-ink"></span><h3>交互设定</h3><small>MOTION</small></div>
+            <div class="slider-list">
+              <label class="slider-row"><span>视线跟随</span><input type="range" id="s-pupil" min="0" max="2" step="0.05" /><output id="o-pupil"></output></label>
+              <label class="slider-row"><span>头部视差</span><input type="range" id="s-parallax" min="0" max="2" step="0.05" /><output id="o-parallax"></output></label>
+              <label class="slider-row"><span>眨眼频率</span><input type="range" id="s-blink" min="0.2" max="3" step="0.1" /><output id="o-blink"></output></label>
+            </div>
+            <div id="motion-toggles" class="chip-grid"></div>
+            <button id="btn-punch" class="btn btn-punch" type="button">↯　自由模式打一拳 <span class="btn-key">空格</span></button>
+          </section>
+
+          <!-- 生成 -->
+          <section class="block block-generate">
+            <div class="block-head"><span class="dot dot-red"></span><h3>生成与导出</h3><small>GENERATE</small></div>
+            <button id="btn-random" class="btn btn-random" type="button">↻　随机生成一张脸 <span class="btn-key">R</span></button>
+            <div class="code-head"><span>当前参数 / 可复制回 sketch.js</span><button id="btn-copy" class="btn btn-mini" type="button">复制</button></div>
+            <pre id="code-out" class="code-out"></pre>
+          </section>
+        </aside>
+      </main>
+    </div>
+
+    <script src="sketch.js?v=3"></script>
+    <script src="workbench.js?v=3"></script>
+  </body>
+</html>

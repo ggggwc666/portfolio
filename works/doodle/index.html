@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#2b2148">
+  <meta name="description" content="涂鸦大乱斗 Doodle Mayhem —— 一款可以直接在浏览器里玩的卡通风格第一人称射击游戏。">
+  <title>涂鸦大乱斗 · Doodle Mayhem</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='34' r='25' fill='%23ff77b6' stroke='%232b2148' stroke-width='6'/%3E%3Ccircle cx='24' cy='31' r='7' fill='%23fff' stroke='%232b2148' stroke-width='3'/%3E%3Ccircle cx='42' cy='31' r='7' fill='%23fff' stroke='%232b2148' stroke-width='3'/%3E%3Ccircle cx='25' cy='32' r='3' fill='%232b2148'/%3E%3Ccircle cx='41' cy='32' r='3' fill='%232b2148'/%3E%3Cpath d='M25 44q7 6 14 0' fill='none' stroke='%232b2148' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Small inline icon library: everything works offline. -->
+  <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="ico-heart" viewBox="0 0 24 24">
+      <path d="M12 21.2 4.6 14.4C1.3 11.3 1.2 6.7 4.4 4.5 6.8 2.8 9.8 3.6 12 6c2.2-2.4 5.2-3.2 7.6-1.5 3.2 2.2 3.1 6.8-.2 9.9L12 21.2Z" fill="currentColor" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="ico-star" viewBox="0 0 24 24">
+      <path d="m12 2.6 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.5l-5.8 3 1.1-6.5L2.6 9.4l6.5-.9L12 2.6Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="ico-pause" viewBox="0 0 24 24">
+      <rect x="5" y="4" width="5" height="16" rx="2" fill="currentColor"/>
+      <rect x="14" y="4" width="5" height="16" rx="2" fill="currentColor"/>
+    </symbol>
+    <symbol id="ico-sound" viewBox="0 0 24 24">
+      <path d="M3.5 9.2v5.6h4l5.2 4.1V5.1L7.5 9.2h-4Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M16 8.4c1.5 1.7 1.5 5.5 0 7.2M18.8 5.8c3.2 3.4 3.2 9 0 12.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ico-mute" viewBox="0 0 24 24">
+      <path d="M3.5 9.2v5.6h4l5.2 4.1V5.1L7.5 9.2h-4Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+      <path d="m16.2 9.2 5 5.6M21.2 9.2l-5 5.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ico-trophy" viewBox="0 0 24 24">
+      <path d="M7 4h10v4.5a5 5 0 0 1-10 0V4Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M7 6H3.5c0 4 1.3 6.5 4.2 6.9M17 6h3.5c0 4-1.3 6.5-4.2 6.9M12 13.5V18M8.3 20.5h7.4" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>
+      <path d="M8 18h8l.7 2.3H7.3L8 18Z" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="ico-arrow" viewBox="0 0 24 24">
+      <path d="M4 12h14M12.5 5.5 19 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="ico-crown" viewBox="0 0 24 24">
+      <path d="m3 8 4.5 3.5L12 4l4.5 7.5L21 8l-2 10.5H5L3 8Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M5.5 21h13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ico-drop" viewBox="0 0 24 24">
+      <path d="M12 2.7c3.3 4 6.4 7.5 6.4 11.4A6.4 6.4 0 0 1 12 20.5a6.4 6.4 0 0 1-6.4-6.4c0-3.9 3.1-7.4 6.4-11.4Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+    </symbol>
+  </svg>
+
+  <div id="app" data-state="menu">
+    <!-- The 3D world and first-person blaster are rendered onto this canvas. -->
+    <canvas id="scene" aria-label="涂鸦大乱斗游戏画面"></canvas>
+    <div id="damage-vignette" aria-hidden="true"></div>
+    <div id="low-health" aria-hidden="true"></div>
+    <div id="comic-flash" aria-hidden="true"></div>
+
+    <!-- ============================== HUD ============================== -->
+    <div id="hud" class="hud hidden" aria-hidden="true">
+      <div class="hud-top">
+        <div class="hud-left">
+          <div class="hud-card wave-card">
+            <div class="wave-head">
+              <span class="mini-label">波次</span>
+              <span class="wave-count"><b id="wave-number">01</b><small>/ 06</small></span>
+            </div>
+            <div class="wave-name" id="wave-name">热身派对</div>
+            <div class="wave-foot">
+              <div class="wave-dots" id="wave-dots" aria-hidden="true"></div>
+              <span class="enemy-left">剩余 <b id="enemy-count">0</b></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div class="score-block">
+            <span class="score-kicker">得分</span>
+            <b id="score">0</b>
+          </div>
+          <div id="combo-badge" class="combo-badge">
+            <span>连击</span>
+            <b id="combo-x">×1</b>
+            <div class="combo-track"><i id="combo-fill"></i></div>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <div class="kills-pill">
+            <svg class="ico"><use href="#ico-star"></use></svg>
+            <span><b id="kills">0</b> 击败</span>
+          </div>
+          <button id="btn-sound-hud" class="icon-btn sound-btn" type="button" aria-label="切换音效" title="切换音效">
+            <svg class="ico"><use id="sound-icon-hud" href="#ico-sound"></use></svg>
+          </button>
+          <button id="btn-pause-hud" class="icon-btn" type="button" aria-label="暂停游戏" title="暂停 (Esc)">
+            <svg class="ico"><use href="#ico-pause"></use></svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="boss-bar" class="boss-bar hidden">
+        <div class="boss-head">
+          <svg class="ico"><use href="#ico-crown"></use></svg>
+          <b>紫皮大王</b>
+          <span id="boss-phase">JELLY KING</span>
+        </div>
+        <div class="boss-track"><i id="boss-fill"></i></div>
+      </div>
+
+      <div id="wave-banner" class="wave-banner" aria-live="polite">
+        <span id="banner-kicker">WAVE 01</span>
+        <b id="banner-title">热身派对</b>
+        <small id="banner-sub">先活动活动枪管！</small>
+      </div>
+
+      <div id="mini-toast" class="mini-toast"></div>
+      <div id="pickup-toast" class="pickup-toast"></div>
+
+      <div class="hud-bottom">
+        <div class="hud-card health-card">
+          <div class="heart-badge">
+            <svg class="ico"><use href="#ico-heart"></use></svg>
+          </div>
+          <div class="health-main">
+            <div class="vital-head">
+              <span>泡泡护甲</span>
+              <b id="health-num">100</b>
+            </div>
+            <div class="vital-track"><i id="health-fill"></i></div>
+          </div>
+        </div>
+
+        <div class="ammo-wrap">
+          <div id="reload-tip" class="reload-tip">按 <kbd>R</kbd> 装填</div>
+          <div class="hud-card ammo-card">
+            <div class="ammo-main">
+              <div class="vital-head">
+                <span>彩虹水枪 · MK-I</span>
+                <span class="ammo-read"><b id="ammo-num">12</b><small>/ ∞</small></span>
+              </div>
+              <div class="ammo-pips" id="ammo-pips" aria-hidden="true"></div>
+              <div class="reload-track" id="reload-track"><i id="reload-fill"></i></div>
+            </div>
+            <div class="ammo-badge">
+              <svg class="ico"><use href="#ico-drop"></use></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================== MAIN MENU ============================== -->
+    <div id="menu" class="screen menu-screen">
+      <div class="menu-content">
+        <div class="season-pill"><i class="pulse-dot"></i> 玩具箱告急 <span></span> 第 1 赛季</div>
+
+        <h1 class="logo" aria-label="涂鸦大乱斗 Doodle Mayhem">
+          <span class="logo-row logo-row-one">
+            <span class="logo-char c1">涂</span><span class="logo-char c2">鸦</span><span class="logo-bang">!</span>
+          </span>
+          <span class="logo-row logo-row-two">
+            <span class="logo-char c3">大</span><span class="logo-char c4">乱</span><span class="logo-char c5">斗</span>
+          </span>
+          <span class="logo-en">DOODLE <em>MAYHEM</em></span>
+        </h1>
+
+        <p class="tagline">颜料上膛，把捣蛋怪统统打回原形！</p>
+
+        <div class="menu-actions">
+          <button id="btn-start" class="btn btn-primary btn-start" type="button">
+            <span class="play-badge"><svg class="ico"><use href="#ico-arrow"></use></svg></span>
+            <span class="btn-copy"><b>开始涂鸦</b><small>点击或按 ENTER</small></span>
+            <span class="btn-spark" aria-hidden="true">✦</span>
+          </button>
+          <button id="btn-howto" class="btn btn-secondary" type="button">怎么玩？</button>
+          <button id="btn-sound-menu" class="btn btn-square sound-btn" type="button" aria-label="切换音效" title="切换音效">
+            <svg class="ico"><use id="sound-icon-menu" href="#ico-sound"></use></svg>
+          </button>
+        </div>
+
+        <div class="touch-warning">本游戏需要键盘与鼠标，请使用电脑打开体验。</div>
+
+        <div class="menu-meta">
+          <div class="best-chip">
+            <span class="chip-icon trophy"><svg class="ico"><use href="#ico-trophy"></use></svg></span>
+            <span><small>最高分</small><b id="best-score">0</b></span>
+          </div>
+          <div class="best-chip">
+            <span class="chip-icon star"><svg class="ico"><use href="#ico-star"></use></svg></span>
+            <span><small>最远波次</small><b id="best-wave">—</b></span>
+          </div>
+          <div class="best-chip">
+            <span class="chip-icon enemy"><svg class="ico"><use href="#ico-crown"></use></svg></span>
+            <span><small>捣蛋怪</small><b>5 种</b></span>
+          </div>
+        </div>
+
+        <div class="menu-keys" aria-label="操作提示">
+          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动</span>
+          <span><kbd>鼠标</kbd> 瞄准</span>
+          <span><kbd>左键</kbd> 射击</span>
+          <span><kbd>R</kbd> 装填</span>
+          <span><kbd>Shift</kbd> 冲刺</span>
+        </div>
+      </div>
+
+      <aside class="wanted-card" aria-hidden="true">
+        <span class="tape"></span>
+        <div class="wanted-head"><span>头号通缉</span><b>WANTED</b></div>
+        <div class="wanted-canvas-wrap"><canvas id="wanted-canvas" width="240" height="240"></canvas></div>
+        <div class="wanted-name">粉团子 <small>PUFF</small></div>
+        <p>看起来软乎乎，撞起人来可一点都不含糊。</p>
+        <span class="wanted-stamp">危险!</span>
+        <span class="wanted-scribble">No. 001</span>
+      </aside>
+
+      <div class="menu-foot">电脑键鼠体验最佳 · 开始后鼠标会被锁定 · 按 ESC 暂停</div>
+    </div>
+
+    <!-- ============================== HOW TO PLAY ============================== -->
+    <div id="howto" class="modal-layer hidden" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+      <div class="modal-card howto-card">
+        <button id="btn-howto-x" class="modal-x" type="button" aria-label="关闭玩法说明">×</button>
+        <span class="modal-kicker">新兵速成班</span>
+        <h2 id="howto-title">三分钟，成为涂鸦大师</h2>
+
+        <div class="howto-controls">
+          <div class="control-tile">
+            <div class="keys-visual"><kbd>W</kbd><span><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span></div>
+            <div><b>灵活走位</b><p>按住 <kbd>Shift</kbd> 冲刺，利用玩具积木当掩体。</p></div>
+          </div>
+          <div class="control-tile">
+            <div class="keys-visual mouse-visual"><span class="mouse-shape"><i></i></span></div>
+            <div><b>瞄准 · 开火</b><p>鼠标转动视角，<kbd>左键</kbd> 射击，<kbd>右键</kbd> 聚焦瞄准。</p></div>
+          </div>
+          <div class="control-tile">
+            <div class="keys-visual"><kbd class="kbd-wide">R</kbd><kbd class="kbd-wide">ESC</kbd></div>
+            <div><b>装填 · 暂停</b><p>弹匣打空会自动装填，瞄得越高越容易打出暴击。</p></div>
+          </div>
+        </div>
+
+        <h3 class="guide-title">捣蛋怪图鉴 <small>打中脑袋上方伤害翻倍</small></h3>
+        <div id="enemy-guide" class="enemy-guide"></div>
+
+        <div class="howto-foot">
+          <span class="tip-line">小提示：连续击败会叠加连击倍率，每清完一波还能拿到额外奖励！</span>
+          <button id="btn-howto-close" class="btn btn-primary btn-compact" type="button">知道了，开冲！</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================== PAUSE ============================== -->
+    <div id="pause" class="screen overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="overlay-card pause-card">
+        <span class="modal-kicker">稍作休息</span>
+        <h2 id="pause-title">暂停一下</h2>
+        <p class="overlay-sub">捣蛋怪们也在乖乖等你回来。</p>
+        <div class="pause-stats">
+          <div><small>当前得分</small><b id="pause-score">0</b></div>
+          <div><small>当前波次</small><b id="pause-wave">1 / 6</b></div>
+          <div><small>已击败</small><b id="pause-kills">0</b></div>
+        </div>
+        <div class="overlay-actions">
+          <button id="btn-resume" class="btn btn-primary" type="button"><span>继续涂鸦</span><kbd>ESC</kbd></button>
+          <div class="row-actions">
+            <button id="btn-restart-pause" class="btn btn-secondary" type="button">重新开始</button>
+            <button id="btn-menu-pause" class="btn btn-secondary" type="button">返回大厅</button>
+            <button id="btn-sound-pause" class="btn btn-square sound-btn" type="button" aria-label="切换音效" title="切换音效">
+              <svg class="ico"><use id="sound-icon-pause" href="#ico-sound"></use></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================== RESULT ============================== -->
+    <div id="result" class="screen overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
+      <div class="overlay-card result-card" id="result-card">
+        <span id="result-kicker" class="modal-kicker">任务完成</span>
+        <h2 id="result-title">涂鸦大师！</h2>
+        <p id="result-sub" class="overlay-sub">捣蛋怪们排队认输，玩具箱恢复了和平。</p>
+        <div class="final-score">
+          <small>本局得分</small>
+          <b id="result-score">0</b>
+          <span id="new-record" class="new-record hidden">★ 新纪录！</span>
+        </div>
+        <div class="result-stats">
+          <div><small>击败</small><b id="result-kills">0</b></div>
+          <div><small>最高连击</small><b id="result-combo">×1</b></div>
+          <div><small>命中率</small><b id="result-acc">0%</b></div>
+          <div><small>用时</small><b id="result-time">0:00</b></div>
+        </div>
+        <div class="overlay-actions">
+          <button id="btn-again" class="btn btn-primary" type="button">再来一局</button>
+          <button id="btn-menu-result" class="btn btn-secondary" type="button">返回大厅</button>
+        </div>
+        <div class="result-best">历史最高分 <b id="result-best">0</b></div>
+      </div>
+    </div>
+
+    <div id="confetti" aria-hidden="true"></div>
+    <div id="fatal-error" class="fatal-error hidden"></div>
+  </div>
+
+  <noscript>
+    <div class="noscript">需要启用 JavaScript 才能进入《涂鸦大乱斗》。</div>
+  </noscript>
+
+  <script src="js/art.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
