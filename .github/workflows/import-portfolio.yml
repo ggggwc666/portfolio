@@ -1,5 +1,5 @@
 name: 1-import-portfolio
-# 触发标记：2026-12-31 重新同步（页面已补 SEO description / keywords / JSON-LD）
+# 触发标记：2026-12-31 第二次重新同步（已不再写入其他文件，避免 push 竞争）
 on:
   push:
     paths:
@@ -121,4 +121,8 @@ jobs:
           git add -A
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
           git commit -m "sync: 页面补 SEO 元信息"
-          git push origin HEAD:main
+          for i in 1 2 3 4 5; do
+            if git pull --rebase origin main && git push origin HEAD:main; then exit 0; fi
+            echo "push retry $i"; sleep 5
+          done
+          exit 1
