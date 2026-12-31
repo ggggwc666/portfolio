@@ -4,8 +4,8 @@
 
 ## 在线地址
 
-- 豆包云端：https://vcn8uu58efdx.doubao.link/app/app_17n0ftju4dv
-- GitHub Pages：https://ggggwc666.github.io/portfolio/
+- 豆包云端（现在就能访问）：https://vcn8uu58efdx.doubao.link/app/app_17n0ftju4dv
+- GitHub Pages（需在仓库 Settings → Pages 里把 Source 设为 `Deploy from a branch`，Branch 选 `main` / `root`，保存后 1 分钟生效）：https://ggggwc666.github.io/portfolio/
 
 ## 仓库里有什么
 
@@ -27,4 +27,4 @@
 
 - 你上传的作品存在浏览器本地（IndexedDB），**清缓存会丢**，记得定期导出备份。
 - 内置作品可以编辑、可以删除，删掉之后不会自己回来。
-- `index.html`、`works/*/index.html` 由 GitHub Actions 从豆包云端取回并去掉平台注入的外壳后提交，内容与本地原件逐字节一致。
+- `.github/workflows/import-portfolio.yml` 是从豆包云端把文件取回仓库的导入脚本（只在它自己被修改时触发）；取回时会去掉平台注入的外壳，所以仓库里的 `index.html` 与本地原件逐字节一致（已用 SHA256 校对全部 14 个文件）。
