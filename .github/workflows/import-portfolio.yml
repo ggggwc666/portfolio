@@ -1,5 +1,5 @@
 name: 1-import-portfolio
-# 触发标记：2026-12-31 更新「开场纸幕 + 相纸落桌」进场动效
+# 触发标记：2026-12-31 更新进场动效；抓取步骤加重试
 on:
   push:
     paths:
@@ -17,20 +17,29 @@ jobs:
 
       - name: 抓取图片与脚本
         run: |
-          set -euo pipefail
+          set -uo pipefail
           BASE="https://vcn8uu58efdx.doubao.link/app/app_17n0ftju4dv"
           mkdir -p assets works/gesichter works/doodle/css works/doodle/js
           files="assets/doodle-cover.jpg assets/gesichter-cover.png works/gesichter/p5.js works/gesichter/p5.sound.min.js works/gesichter/sketch.js works/gesichter/style.css works/gesichter/workbench.js works/doodle/css/style.css works/doodle/js/art.js works/doodle/js/audio.js works/doodle/js/game.js"
+          fail=0
           for f in $files; do
-            echo "-> $f"
-            curl -fsSL --retry 5 --retry-delay 3 "$BASE/$f" -o "$f"
+            ok=0
+            for i in 1 2 3 4 5; do
+              if curl -fsSL --max-time 180 \
+                   --retry 5 --retry-delay 4 --retry-all-errors \
+                   -H "User-Agent: Mozilla/5.0" \
+                   "$BASE/$f" -o "$f"; then ok=1; break; fi
+              echo "retry $i for $f"; sleep 6
+            done
+            if [ $ok -eq 0 ]; then echo "FAILED: $f"; fail=1; fi
           done
           du -b $files
+          exit $fail
 
       - name: 还原 HTML（去掉平台注入的外壳）
         run: |
           python3 - <<'PY'
-          import re, pathlib, urllib.request
+          import re, time, pathlib, urllib.request
           BASE = "https://vcn8uu58efdx.doubao.link/app/app_17n0ftju4dv/"
           MARKERS = [
               r"<script>\s*window\.MIAODA_APP_SETTINGS=",
@@ -43,6 +52,18 @@ jobs:
               r'<script type="application/json" id="__srcmap">',
           ]
           FONT = re.compile(r'<link rel="stylesheet" href="https://miaoda\.feishu\.cn/fonts/css2[^"]*"[^>]*>')
+
+          def fetch(url):
+              last = None
+              for i in range(5):
+                  try:
+                      req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+                      return urllib.request.urlopen(req, timeout=90).read().decode("utf-8")
+                  except Exception as e:
+                      last = e
+                      print("fetch retry", i, e)
+                      time.sleep(6)
+              raise last
 
           def clean(html, keep_fonts):
               t = re.sub(r'\s*data-inspector-id="[^"]*"', "", html)
@@ -68,9 +89,7 @@ jobs:
               ("works/gesichter/index.html", "works/gesichter/index.html", 0),
               ("works/doodle/index.html", "works/doodle/index.html", 0),
           ]:
-              req = urllib.request.Request(BASE + url, headers={"User-Agent": "Mozilla/5.0"})
-              html = urllib.request.urlopen(req, timeout=60).read().decode("utf-8")
-              text = clean(html, keep)
+              text = clean(fetch(BASE + url), keep)
               p = pathlib.Path(out)
               p.parent.mkdir(parents=True, exist_ok=True)
               with open(out, "w", encoding="utf-8", newline="\n") as fp:
