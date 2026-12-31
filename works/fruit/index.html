@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>水果消消乐</title>
+<style>
+  :root{
+    --bg1:#fff7e8; --bg2:#ffe9c7;
+    --ink:#5a3a24; --ink-soft:#9a7354;
+    --card:#fffdf7; --line:#f2d9b6;
+    --accent:#ff7a45; --accent2:#ffad3b;
+    --green:#59b36b; --shadow:0 8px 24px rgba(168,104,42,.14);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;width:100%;min-height:100%;background:linear-gradient(180deg,var(--bg1),var(--bg2));}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,-apple-system,sans-serif;
+    color:var(--ink); overflow-x:hidden; user-select:none; -webkit-user-select:none;
+    touch-action:manipulation;
+  }
+  .app{
+    width:100%; max-width:520px; margin:0 auto; min-height:100vh;
+    display:flex; flex-direction:column; align-items:stretch;
+    padding:env(safe-area-inset-top) 6px calc(12px + env(safe-area-inset-bottom));
+    position:relative;
+  }
+  .app::before,.app::after{
+    content:""; position:fixed; border-radius:50%; pointer-events:none; z-index:0;
+    background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.85),rgba(255,255,255,0));
+  }
+  .app::before{width:240px;height:240px;left:-90px;top:-70px}
+  .app::after{width:280px;height:280px;right:-110px;bottom:-90px;background:radial-gradient(circle,rgba(255,196,120,.45),rgba(255,196,120,0))}
+
+  header{position:relative;z-index:1;padding:14px 10px 8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .brand{display:flex;align-items:center;gap:9px}
+  .brand-emoji{font-size:30px;line-height:1;filter:drop-shadow(0 3px 4px rgba(0,0,0,.08))}
+  .brand h1{margin:0;font-size:24px;letter-spacing:1px;font-weight:900;color:var(--ink)}
+  .brand p{margin:2px 0 0;font-size:11px;color:var(--ink-soft);letter-spacing:.5px}
+  .sound-btn{
+    width:46px;height:46px;flex:0 0 46px;border:1px solid var(--line);border-radius:14px;
+    background:var(--card);font-size:21px;cursor:pointer;box-shadow:0 3px 10px rgba(168,104,42,.08);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .sound-btn:active{transform:scale(.94)}
+
+  .hud{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:4px 6px 12px}
+  .stat{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;padding:9px 8px 8px;
+    text-align:center;box-shadow:0 4px 14px rgba(168,104,42,.07);min-height:70px;
+  }
+  .stat .label{font-size:11px;color:var(--ink-soft);font-weight:700;letter-spacing:.5px}
+  .stat .val{font-size:26px;font-weight:900;line-height:1.2;margin-top:3px;font-variant-numeric:tabular-nums}
+  #time-val{color:var(--accent)}
+  #time-val.danger{color:#e64545;animation:pulse .6s infinite alternate}
+  #score-val{color:var(--green)}
+  .val.bump{animation:bump .34s cubic-bezier(.22,1.4,.4,1)}
+  @keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.28)}100%{transform:scale(1)}}
+  @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.12)}}
+
+  .bar-wrap{position:relative;z-index:1;padding:0 8px 10px}
+  .bar-info{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-soft);font-weight:700;margin-bottom:5px}
+  .bar-bg{height:9px;border-radius:99px;background:#f4e2c8;overflow:hidden}
+  .bar-fill{height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .2s linear}
+
+  .board-shell{
+    position:relative;z-index:1;margin:0 auto;width:100%;
+    background:var(--card);border:2px solid var(--line);border-radius:24px;
+    padding:8px 6px;box-shadow:var(--shadow);
+  }
+  .board{position:relative;margin:0 auto;overflow:hidden;border-radius:16px;background:linear-gradient(160deg,#fff9ec,#fff0d8)}
+  .board .cell-bg{
+    position:absolute;border-radius:12px;background:rgba(255,255,255,.62);
+    border:1px solid rgba(240,215,180,.55);
+  }
+  .tile{
+    position:absolute;display:flex;align-items:center;justify-content:center;
+    font-size:calc(var(--cell) * .62);line-height:1;cursor:pointer;
+    border-radius:12px;background:linear-gradient(160deg,#fff,#fff5e6);
+    border:1.5px solid #f4dfc1;
+    box-shadow:0 2px 0 #edd2ac,0 4px 8px rgba(168,104,42,.10);
+    transition:transform .19s cubic-bezier(.25,.85,.35,1),opacity .15s ease;
+    will-change:transform;
+  }
+  .tile .face{pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.10))}
+  .tile.selected{
+    border-color:var(--accent);background:linear-gradient(160deg,#fff,#ffe8d6);
+    box-shadow:0 0 0 3px rgba(255,122,69,.28),0 3px 0 #f2b394;
+    z-index:3;animation:wiggle .35s ease;
+  }
+  @keyframes wiggle{0%,100%{transform:translate(var(--tx),var(--ty)) scale(1)}50%{transform:translate(var(--tx),var(--ty)) scale(1.09)}}
+  .tile.shake{animation:shake .24s ease}
+  @keyframes shake{0%,100%{transform:translate(var(--tx),var(--ty))}25%{transform:translate(calc(var(--tx) - 5px),var(--ty))}75%{transform:translate(calc(var(--tx) + 5px),var(--ty))}}
+  .tile.pop{animation:pop .22s ease-in forwards;z-index:4}
+  @keyframes pop{0%{transform:translate(var(--tx),var(--ty)) scale(1);opacity:1}60%{transform:translate(var(--tx),var(--ty)) scale(1.22) rotate(10deg);opacity:.9}100%{transform:translate(var(--tx),var(--ty)) scale(.1) rotate(-25deg);opacity:0}}
+  .tile.fresh{animation:land .24s ease}
+  @keyframes land{0%{filter:brightness(1.35)}100%{filter:brightness(1)}}
+
+  .float-score{
+    position:absolute;z-index:9;pointer-events:none;font-weight:900;font-size:18px;
+    color:var(--accent);text-shadow:0 2px 0 #fff,0 0 8px rgba(255,255,255,.9);
+    animation:floatUp .75s ease-out forwards;white-space:nowrap;
+  }
+  @keyframes floatUp{0%{transform:translate(-50%,0) scale(.7);opacity:0}20%{transform:translate(-50%,-8px) scale(1.2);opacity:1}100%{transform:translate(-50%,-46px) scale(1);opacity:0}}
+  .spark{position:absolute;z-index:8;pointer-events:none;font-size:15px;animation:sparkFly .45s ease-out forwards}
+  @keyframes sparkFly{0%{transform:translate(-50%,-50%) scale(.4);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.1) rotate(90deg);opacity:0}}
+
+  .toast{
+    position:absolute;z-index:20;left:50%;top:14px;transform:translateX(-50%) translateY(-10px);
+    background:rgba(90,58,36,.92);color:#fff;border-radius:99px;padding:8px 16px;
+    font-size:13px;font-weight:700;white-space:nowrap;opacity:0;pointer-events:none;
+    transition:opacity .2s,transform .2s;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .tips{position:relative;z-index:1;text-align:center;font-size:12px;color:var(--ink-soft);padding:12px 8px 4px;line-height:1.7}
+
+  .overlay{
+    position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
+    padding:18px;background:rgba(74,45,24,.42);backdrop-filter:blur(4px);
+    opacity:0;pointer-events:none;transition:opacity .25s;
+  }
+  .overlay.show{opacity:1;pointer-events:auto}
+  .modal{
+    width:100%;max-width:360px;background:var(--card);border:2px solid var(--line);
+    border-radius:26px;padding:28px 22px 24px;text-align:center;box-shadow:0 20px 50px rgba(74,45,24,.25);
+    transform:translateY(14px) scale(.96);transition:transform .28s cubic-bezier(.2,1.2,.35,1);
+  }
+  .overlay.show .modal{transform:translateY(0) scale(1)}
+  .modal .hero{font-size:52px;line-height:1.1;margin-bottom:8px}
+  .modal h2{margin:0 0 6px;font-size:27px;font-weight:900;letter-spacing:1px}
+  .modal .sub{margin:0 0 20px;font-size:13px;color:var(--ink-soft);line-height:1.7}
+  .scores{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+  .score-box{background:#fff6e6;border:1px solid var(--line);border-radius:16px;padding:12px 6px}
+  .score-box .k{font-size:12px;color:var(--ink-soft);font-weight:700}
+  .score-box .v{font-size:30px;font-weight:900;margin-top:3px;font-variant-numeric:tabular-nums}
+  .score-box.best .v{color:var(--accent)}
+  .badge{
+    display:inline-block;background:linear-gradient(90deg,#ffb03b,#ff7a45);color:#fff;
+    font-size:12px;font-weight:800;border-radius:99px;padding:5px 12px;margin:-10px 0 14px;
+    box-shadow:0 4px 12px rgba(255,122,69,.3);
+  }
+  .badge[hidden]{display:none}
+  .btn{
+    width:100%;min-height:54px;border:0;border-radius:16px;cursor:pointer;
+    background:linear-gradient(180deg,#ff944f,#ff7038);color:#fff;
+    font-size:18px;font-weight:900;letter-spacing:1px;
+    box-shadow:0 5px 0 #d95726,0 10px 20px rgba(255,112,56,.28);
+    transition:transform .1s,box-shadow .1s;
+  }
+  .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #d95726,0 5px 10px rgba(255,112,56,.25)}
+  .rule-list{text-align:left;background:#fff7e8;border-radius:14px;padding:12px 14px;margin:0 0 18px;font-size:12.5px;line-height:1.85;color:var(--ink-soft)}
+  .rule-list b{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="brand-emoji">🍓</div>
+      <div><h1>水果消消乐</h1><p>60 秒 · 连消冲分</p></div>
+    </div>
+    <button class="sound-btn" id="sound-btn" aria-label="音效开关">🔊</button>
+  </header>
+
+  <div class="hud">
+    <div class="stat"><div class="label">剩余时间</div><div class="val" id="time-val">60</div></div>
+    <div class="stat"><div class="label">本局分数</div><div class="val" id="score-val">0</div></div>
+    <div class="stat"><div class="label">最高分</div><div class="val" id="best-val">0</div></div>
+  </div>
+
+  <div class="bar-wrap">
+    <div class="bar-info"><span id="fruit-info">当前水果 6 种</span><span id="chain-info">连锁 ×1</span></div>
+    <div class="bar-bg"><div class="bar-fill" id="time-bar"></div></div>
+  </div>
+
+  <div class="board-shell">
+    <div class="board" id="board"><div class="toast" id="toast"></div></div>
+  </div>
+
+  <div class="tips">点击两个相邻水果交换 · 三个以上连成一线消除<br>消除一组 +10 · 连锁 ×1.5 / ×2 · 每 15 秒新增一种水果</div>
+</div>
+
+<div class="overlay show" id="start-overlay">
+  <div class="modal">
+    <div class="hero">🍎🍊🍋🍉🍇🍓</div>
+    <h2>水果消消乐</h2>
+    <p class="sub">经典三消，60 秒限时挑战</p>
+    <div class="rule-list">
+      <div>🍬 <b>点击交换</b>两个相邻水果，三个以上连成一线即可消除</div>
+      <div>⚡ <b>连锁加分</b>：每组 +10，第二层 ×1.5，第三层起 ×2</div>
+      <div>⏱️ <b>60 秒</b>倒计时，归零立刻结算；每 15 秒多一种水果</div>
+      <div>🏆 <b>最高分</b>自动保存在本机，刷新重开都不会丢</div>
+    </div>
+    <button class="btn" id="start-btn">开始游戏</button>
+  </div>
+</div>
+
+<div class="overlay" id="over-overlay">
+  <div class="modal">
+    <div class="hero" id="over-hero">🎉</div>
+    <h2>时间到！</h2>
+    <p class="sub" id="over-sub">本局结束，来看看成绩</p>
+    <div class="badge" id="record-badge" hidden>🏆 刷新最高纪录！</div>
+    <div class="scores">
+      <div class="score-box"><div class="k">本局分数</div><div class="v" id="final-score">0</div></div>
+      <div class="score-box best"><div class="k">最高分</div><div class="v" id="final-best">0</div></div>
+    </div>
+    <button class="btn" id="again-btn">再来一局</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const ROWS = 7, COLS = 7, GAP = 2, DURATION = 60;
+  const FRUITS = ['🍎','🍊','🍋','🍉','🍇','🍓','🍑','🍍','🥝'];
+  const BEST_KEY = 'fruit_match_best_v1';
+  const SWAP_MS = 190, POP_MS = 230, FALL_MS = 270;
+
+  const $ = id => document.getElementById(id);
+  const boardEl = $('board'), toastEl = $('toast');
+  const timeVal = $('time-val'), scoreVal = $('score-val'), bestVal = $('best-val');
+  const timeBar = $('time-bar'), fruitInfo = $('fruit-info'), chainInfo = $('chain-info');
+  const startOverlay = $('start-overlay'), overOverlay = $('over-overlay');
+
+  let cell = 48, step = 50;
+  let grid = [], uid = 0;
+  let state = 'ready', locked = false, selected = null, runToken = 0;
+  let score = 0, best = 0, typesCount = 6, comboMax = 1, groupsCleared = 0;
+  let endTime = 0, timerId = null, tickSec = -1, soundOn = true;
+
+  try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { best = 0; }
+  bestVal.textContent = best;
+
+  /* ---------- Web Audio 合成音效 ---------- */
+  let actx = null;
+  function audio() {
+    if (!soundOn) return null;
+    if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); }
+    if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
+    return actx;
+  }
+  function tone(freq, dur, type = 'sine', vol = .12, delay = 0, slide = 0) {
+    const a = audio(); if (!a) return;
+    const t = a.currentTime + delay;
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), t + dur);
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + .012);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + .02);
+  }
+  const sfx = {
+    select(){ tone(520, .06, 'sine', .06); },
+    swap(){ tone(430, .09, 'triangle', .09, 0, 160); },
+    invalid(){ tone(180, .16, 'sawtooth', .07, 0, -60); tone(150, .14, 'sawtooth', .05, .07, -40); },
+    match(cascade){
+      const base = 520 + (cascade - 1) * 110;
+      tone(base, .13, 'triangle', .13);
+      tone(base * 1.26, .15, 'sine', .11, .055);
+      tone(base * 1.5, .18, 'sine', .09, .11);
+    },
+    fall(){ tone(210, .08, 'sine', .05, 0, -70); },
+    tick(){ tone(880, .05, 'square', .04); },
+    over(){ tone(660, .18, 'triangle', .1); tone(520, .2, 'triangle', .1, .15); tone(390, .35, 'triangle', .1, .3); },
+    record(){ [523,659,784,1046].forEach((f,i)=>tone(f, .22, 'triangle', .12, i*.09)); }
+  };
+  $('sound-btn').onclick = () => {
+    soundOn = !soundOn;
+    $('sound-btn').textContent = soundOn ? '🔊' : '🔇';
+    if (soundOn) sfx.select();
+  };
+
+  /* ---------- 布局：保证每格 >= 44px ---------- */
+  function layout() {
+    const avail = boardEl.clientWidth - 12;
+    cell = Math.max(44, Math.floor((avail - GAP * (COLS - 1)) / COLS));
+    step = cell + GAP;
+    const w = step * COLS - GAP, h = step * ROWS - GAP;
+    boardEl.style.width = w + 'px';
+    boardEl.style.height = h + 'px';
+    boardEl.style.setProperty('--cell', cell + 'px');
+    boardEl.querySelectorAll('.cell-bg').forEach((el, i) => {
+      const r = (i / COLS) | 0, c = i % COLS;
+      el.style.left = c * step + 'px'; el.style.top = r * step + 'px';
+      el.style.width = cell + 'px'; el.style.height = cell + 'px';
+    });
+    grid.forEach(row => row.forEach(t => { if (t) placeTile(t, t.r, t.c); }));
+  }
+  function makeBgs() {
+    boardEl.querySelectorAll('.cell-bg').forEach(e => e.remove());
+    for (let i = 0; i < ROWS * COLS; i++) {
+      const d = document.createElement('div'); d.className = 'cell-bg'; boardEl.appendChild(d);
+    }
+  }
+  function pos(r, c) { return { x: c * step, y: r * step }; }
+  function placeTile(t, r, c, instant) {
+    t.r = r; t.c = c;
+    const p = pos(r, c);
+    t.el.style.setProperty('--tx', p.x + 'px');
+    t.el.style.setProperty('--ty', p.y + 'px');
+    if (instant) {
+      t.el.style.transition = 'none';
+      t.el.style.transform = `translate(${p.x}px,${p.y}px)`;
+      void t.el.offsetWidth;
+      t.el.style.transition = '';
+    } else {
+      t.el.style.transform = `translate(${p.x}px,${p.y}px)`;
+    }
+  }
+  function newTile(type, r, c) {
+    const el = document.createElement('div');
+    el.className = 'tile';
+    el.style.width = cell + 'px'; el.style.height = cell + 'px';
+    const face = document.createElement('span'); face.className = 'face'; face.textContent = FRUITS[type];
+    el.appendChild(face);
+    boardEl.appendChild(el);
+    const t = { id: ++uid, type, r, c, el };
+    el.dataset.id = t.id;
+    placeTile(t, r, c, true);
+    return t;
+  }
+  function removeTile(t) { if (t && t.el.parentNode) t.el.parentNode.removeChild(t.el); }
+
+  /* ---------- 棋盘逻辑 ---------- */
+  const randType = () => (Math.random() * typesCount) | 0;
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const adjacent = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.c - b.c) === 1;
+
+  function hasInitialMatch(r, c, type) {
+    let h = 1, v = 1;
+    for (let cc = c - 1; cc >= 0 && grid[r][cc] && grid[r][cc].type === type; cc--) h++;
+    for (let cc = c + 1; cc < COLS && grid[r][cc] && grid[r][cc].type === type; cc++) h++;
+    for (let rr = r - 1; rr >= 0 && grid[rr][c] && grid[rr][c].type === type; rr--) v++;
+    for (let rr = r + 1; rr < ROWS && grid[rr][c] && grid[rr][c].type === type; rr++) v++;
+    return h >= 3 || v >= 3;
+  }
+
+  function buildBoard() {
+    grid.forEach(row => row.forEach(removeTile));
+    grid = Array.from({length: ROWS}, () => Array(COLS).fill(null));
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        let type, guard = 0;
+        do { type = randType(); guard++; } while (guard < 60 && hasInitialMatch(r, c, type));
+        grid[r][c] = newTile(type, r, c);
+      }
+    }
+    if (!findGroups().length) rebuildBoard();
+  }
+  function rebuildBoard() {
+    // 洗牌重排，保证无初始消除且有可行步
+    const pool = [];
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) pool.push(grid[r][c].type);
+    for (let attempt = 0; attempt < 40; attempt++) {
+      for (let i = pool.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [pool[i], pool[j]] = [pool[j], pool[i]]; }
+      let k = 0, ok = true;
+      const types = Array.from({length: ROWS}, () => Array(COLS).fill(0));
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+        const t = pool[k++]; types[r][c] = t;
+        let h = 1, v = 1;
+        if (c >= 2 && types[r][c-1] === t && types[r][c-2] === t) h = 3;
+        if (r >= 2 && types[r-1][c] === t && types[r-2][c] === t) v = 3;
+        if (h >= 3 || v >= 3) { ok = false; break; }
+      }
+      if (ok) {
+        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+          const t = grid[r][c]; t.type = pool[r * COLS + c];
+          t.el.querySelector('.face').textContent = FRUITS[t.type];
+        }
+        if (hasValidMove()) return;
+      }
+    }
+    buildBoard();
+  }
+
+  function scanRuns() {
+    const runs = [];
+    for (let r = 0; r < ROWS; r++) {
+      let c = 0;
+      while (c < COLS) {
+        const t = grid[r][c]; if (!t) { c++; continue; }
+        let e = c + 1;
+        while (e < COLS && grid[r][e] && grid[r][e].type === t.type) e++;
+        if (e - c >= 3) runs.push({ cells: Array.from({length: e - c}, (_, i) => [r, c + i]) });
+        c = e;
+      }
+    }
+    for (let c = 0; c < COLS; c++) {
+      let r = 0;
+      while (r < ROWS) {
+        const t = grid[r][c]; if (!t) { r++; continue; }
+        let e = r + 1;
+        while (e < ROWS && grid[e][c] && grid[e][c].type === t.type) e++;
+        if (e - r >= 3) runs.push({ cells: Array.from({length: e - r}, (_, i) => [r + i, c]) });
+        r = e;
+      }
+    }
+    return runs;
+  }
+  // 合并相交的连线为一个「组」，用于每组 +10 计分
+  function findGroups() {
+    const runs = scanRuns();
+    const cellSet = new Set();
+    runs.forEach(run => run.cells.forEach(([r, c]) => cellSet.add(r + ',' + c)));
+    const groups = [], visited = new Set();
+    cellSet.forEach(key => {
+      if (visited.has(key)) return;
+      const stack = [key], members = [];
+      visited.add(key);
+      while (stack.length) {
+        const cur = stack.pop(), [r, c] = cur.split(',').map(Number);
+        members.push([r, c]);
+        [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].forEach(([nr,nc]) => {
+          const nk = nr + ',' + nc;
+          if (cellSet.has(nk) && !visited.has(nk)) { visited.add(nk); stack.push(nk); }
+        });
+      }
+      groups.push(members);
+    });
+    return groups;
+  }
+  function hasValidMove() {
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      for (const [dr, dc] of [[0,1],[1,0]]) {
+        const nr = r + dr, nc = c + dc;
+        if (nr >= ROWS || nc >= COLS) continue;
+        const a = grid[r][c], b = grid[nr][nc];
+        if (a.type === b.type) continue;
+        grid[r][c] = b; grid[nr][nc] = a;
+        const ok = scanRuns().length > 0;
+        grid[r][c] = a; grid[nr][nc] = b;
+        if (ok) return true;
+      }
+    }
+    return false;
+  }
+
+  /* ---------- 反馈 ---------- */
+  function showToast(text, ms = 1500) {
+    toastEl.textContent = text;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove('show'), ms);
+  }
+  function bump(el) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+  function floatScore(x, y, text, color) {
+    const d = document.createElement('div');
+    d.className = 'float-score'; d.textContent = text;
+    d.style.left = x + 'px'; d.style.top = y + 'px';
+    if (color) d.style.color = color;
+    boardEl.appendChild(d);
+    setTimeout(() => d.remove(), 780);
+  }
+  function sparks(r, c, emoji) {
+    const cx = c * step + cell / 2, cy = r * step + cell / 2;
+    for (let i = 0; i < 4; i++) {
+      const a = Math.random() * Math.PI * 2, dist = 22 + Math.random() * 24;
+      const d = document.createElement('div');
+      d.className = 'spark'; d.textContent = i === 0 ? '✨' : (Math.random() < .5 ? '✦' : emoji);
+      d.style.left = cx + 'px'; d.style.top = cy + 'px';
+      d.style.setProperty('--dx', Math.cos(a) * dist + 'px');
+      d.style.setProperty('--dy', Math.sin(a) * dist + 'px');
+      boardEl.appendChild(d);
+      setTimeout(() => d.remove(), 480);
+    }
+  }
+  function addScore(n, r, c) {
+    score += n;
+    scoreVal.textContent = score;
+    bump(scoreVal);
+    if (r !== undefined) floatScore(c * step + cell / 2, r * step + cell / 2, '+' + n);
+    if (score > best) {
+      best = score; bestVal.textContent = best;
+      try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {}
+    }
+  }
+
+  /* ---------- 核心交换与消除 ---------- */
+  async function attemptSwap(a, b) {
+    if (locked || state !== 'playing' || !a || !b || !adjacent(a, b)) return;
+    const token = runToken;
+    locked = true; clearSelection();
+    sfx.swap();
+    // 先保存原始坐标：placeTile 会改写 tile.r / tile.c，不能在调用后再读
+    const ar = a.r, ac = a.c, br = b.r, bc = b.c;
+    grid[ar][ac] = b; grid[br][bc] = a;
+    placeTile(a, br, bc); placeTile(b, ar, ac);
+    await wait(SWAP_MS);
+    if (token !== runToken || state !== 'playing') return;
+
+    let groups = findGroups();
+    if (!groups.length) {
+      sfx.invalid();
+      a.el.classList.add('shake'); b.el.classList.add('shake');
+      grid[ar][ac] = a; grid[br][bc] = b;
+      placeTile(a, ar, ac); placeTile(b, br, bc);
+      await wait(250);
+      a.el.classList.remove('shake'); b.el.classList.remove('shake');
+      if (token === runToken) locked = false;
+      return;
+    }
+
+    let cascade = 1;
+    while (groups.length && token === runToken && state === 'playing') {
+      comboMax = Math.max(comboMax, cascade);
+      chainInfo.textContent = '连锁 ×' + (cascade === 1 ? '1' : cascade === 2 ? '1.5' : '2');
+      const mult = cascade === 1 ? 1 : cascade === 2 ? 1.5 : 2;
+      const pts = Math.round(10 * mult);
+      sfx.match(cascade);
+
+      groups.forEach(grp => {
+        groupsCleared++;
+        const mr = grp.reduce((s, p) => s + p[0], 0) / grp.length;
+        const mc = grp.reduce((s, p) => s + p[1], 0) / grp.length;
+        addScore(pts, mr, mc);
+        grp.forEach(([r, c]) => {
+          const t = grid[r][c]; if (!t) return;
+          sparks(r, c, FRUITS[t.type]);
+          t.el.classList.add('pop');
+        });
+      });
+      await wait(POP_MS);
+      if (token !== runToken || state !== 'playing') return;
+
+      // 移除消除格
+      groups.forEach(grp => grp.forEach(([r, c]) => {
+        removeTile(grid[r][c]); grid[r][c] = null;
+      }));
+
+      // 下落补齐
+      for (let c = 0; c < COLS; c++) {
+        let write = ROWS - 1;
+        for (let r = ROWS - 1; r >= 0; r--) {
+          if (grid[r][c]) {
+            const t = grid[r][c];
+            if (r !== write) { grid[write][c] = t; grid[r][c] = null; placeTile(t, write, c); }
+            write--;
+          }
+        }
+        let spawnRow = -1;
+        for (let r = write; r >= 0; r--) {
+          const t = newTile(randType(), spawnRow--, c);
+          grid[r][c] = t;
+        }
+      }
+      sfx.fall();
+      // 新生成的格子已在棋盘上方（无过渡），强制回流提交初始位置后再落位
+      void boardEl.offsetWidth;
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+        const t = grid[r][c];
+        if (t && t.r < 0) { placeTile(t, r, c); t.el.classList.add('fresh'); setTimeout(() => t.el.classList.remove('fresh'), 260); }
+      }
+      await wait(FALL_MS);
+      if (token !== runToken || state !== 'playing') return;
+      groups = findGroups();
+      cascade++;
+    }
+    chainInfo.textContent = '连锁 ×1';
+    if (token !== runToken || state !== 'playing') return;
+    if (!hasValidMove()) { rebuildBoard(); showToast('无解，已自动重排 🔄'); }
+    locked = false;
+  }
+
+  /* ---------- 交互：点击交换 + 滑动交换 ---------- */
+  function clearSelection() {
+    if (selected) { selected.el.classList.remove('selected'); selected = null; }
+  }
+  function tileFromEl(el) {
+    const t = el.closest('.tile'); if (!t) return null;
+    const id = +t.dataset.id;
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (grid[r][c] && grid[r][c].id === id) return grid[r][c];
+    return null;
+  }
+  let ptrStart = null;
+  boardEl.addEventListener('pointerdown', e => {
+    if (locked || state !== 'playing') return;
+    const t = tileFromEl(e.target);
+    if (t) ptrStart = { t, x: e.clientX, y: e.clientY };
+  });
+  boardEl.addEventListener('pointerup', e => {
+    if (locked || state !== 'playing' || !ptrStart) return;
+    const start = ptrStart; ptrStart = null;
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    if (Math.hypot(dx, dy) > 18) {
+      const dr = Math.abs(dy) > Math.abs(dx) ? Math.sign(dy) : 0;
+      const dc = dr ? 0 : Math.sign(dx);
+      const nr = start.t.r + dr, nc = start.t.c + dc;
+      if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) attemptSwap(start.t, grid[nr][nc]);
+      clearSelection();
+    }
+  });
+  boardEl.addEventListener('click', e => {
+    if (locked || state !== 'playing') return;
+    const t = tileFromEl(e.target); if (!t) return;
+    if (!selected) { selected = t; t.el.classList.add('selected'); sfx.select(); return; }
+    if (selected === t) { clearSelection(); return; }
+    if (adjacent(selected, t)) { attemptSwap(selected, t); }
+    else { clearSelection(); selected = t; t.el.classList.add('selected'); sfx.select(); }
+  });
+
+  /* ---------- 游戏流程 ---------- */
+  function refreshTimer() {
+    if (state !== 'playing') return;
+    const leftMs = endTime - performance.now();
+    if (leftMs <= 0) { endGame(); return; }
+    const sec = Math.ceil(leftMs / 1000);
+    timeVal.textContent = sec;
+    timeVal.classList.toggle('danger', sec <= 10);
+    timeBar.style.width = (leftMs / (DURATION * 1000) * 100) + '%';
+    if (sec <= 5 && sec !== tickSec) { tickSec = sec; sfx.tick(); }
+    const elapsed = DURATION - sec;
+    const want = Math.min(FRUITS.length, 6 + Math.floor(elapsed / 15));
+    if (want > typesCount) {
+      typesCount = want;
+      fruitInfo.textContent = '当前水果 ' + typesCount + ' 种';
+      showToast('难度升级！新水果 ' + FRUITS[typesCount - 1] + ' 加入 🍬', 1800);
+      tone(740, .14, 'triangle', .1); tone(980, .18, 'triangle', .1, .09);
+    }
+  }
+  function startGame() {
+    runToken++;
+    locked = false; clearSelection();
+    score = 0; groupsCleared = 0; comboMax = 1; typesCount = 6;
+    tickSec = -1;
+    scoreVal.textContent = '0'; bestVal.textContent = best;
+    fruitInfo.textContent = '当前水果 6 种';
+    chainInfo.textContent = '连锁 ×1';
+    timeVal.classList.remove('danger');
+    startOverlay.classList.remove('show');
+    overOverlay.classList.remove('show');
+    state = 'playing';
+    buildBoard();
+    endTime = performance.now() + DURATION * 1000;
+    timeVal.textContent = DURATION;
+    timeBar.style.width = '100%';
+    clearInterval(timerId);
+    timerId = setInterval(refreshTimer, 100);
+    audio();
+  }
+  function endGame() {
+    if (state !== 'playing') return;
+    runToken++;
+    state = 'over'; locked = true; clearSelection();
+    clearInterval(timerId);
+    timeVal.textContent = '0'; timeBar.style.width = '0%';
+    const isRecord = score > 0 && score >= best && score > (endGame._prevBest || 0);
+    $('final-score').textContent = score;
+    $('final-best').textContent = best;
+    $('record-badge').hidden = !(score > 0 && score === best && isRecord);
+    $('over-hero').textContent = score >= 300 ? '🏆' : score >= 120 ? '🎉' : '🍉';
+    $('over-sub').textContent = `消除 ${groupsCleared} 组 · 最高连锁 ×${comboMax === 1 ? '1' : comboMax === 2 ? '1.5' : '2'}`;
+    overOverlay.classList.add('show');
+    sfx.over();
+    if (!$('record-badge').hidden) setTimeout(() => sfx.record(), 550);
+  }
+  $('start-btn').onclick = () => { endGame._prevBest = best; startGame(); };
+  $('again-btn').onclick = () => { endGame._prevBest = best; startGame(); };
+
+  makeBgs();
+  layout();
+  buildBoard();
+  addEventListener('resize', layout);
+})();
+</script>
+</body>
+</html>

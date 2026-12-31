@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>锈铁童话：艾瑟兰余烬 | Rusted Fairytale: Embers of Aetherland</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://fastly.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;600;700;900&family=Cinzel:wght@400;600;700;900&family=Inter:wght@300;400;500;600;900&display=swap');
+        :root {
+            --bg-deep: #0D0A08; --bg-surface: #1A1410; --bg-elevated: #251E18;
+            --rust-primary: #A0522D; --rust-deep: #6B3410; --gold-primary: #C9A84C;
+            --gold-bright: #E8D5A3; --gold-dim: #8B7355; --ember: #C75B3A;
+            --ember-glow: #E87A5A; --text-primary: #E8DCC8; --text-secondary: #B8A890;
+            --text-muted: #6B5D4D; --border-subtle: rgba(201,168,76,0.08);
+            --border-gold: rgba(201,168,76,0.2);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: var(--bg-deep); color: var(--text-primary); font-family: 'Noto Serif SC','Inter',serif; overflow-x: hidden; cursor: none; }
+        .cursor-dot { position: fixed; width: 8px; height: 8px; background: var(--gold-primary); border-radius: 50%; pointer-events: none; z-index: 99999; transform: translate(-50%,-50%); mix-blend-mode: difference; transition: width 0.3s,height 0.3s; }
+        .cursor-ring { position: fixed; width: 40px; height: 40px; border: 1px solid rgba(201,168,76,0.4); border-radius: 50%; pointer-events: none; z-index: 99998; transform: translate(-50%,-50%); transition: width 0.5s,height 0.5s,border-color 0.3s; }
+        .cursor-ring.hover { width: 60px; height: 60px; border-color: var(--gold-primary); background: rgba(201,168,76,0.05); }
+        .cursor-dot.hover { width: 12px; height: 12px; background: var(--ember); }
+        .rust-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 100; opacity: 0.04; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='0.9' numOctaves='5' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+        #ember-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; opacity: 0.6; }
+        .font-cinzel { font-family: 'Cinzel',serif; }
+        .font-serif-cn { font-family: 'Noto Serif SC',serif; }
+        .font-sans { font-family: 'Inter',sans-serif; }
+        .title-giant { font-family: 'Cinzel',serif; font-size: clamp(3rem,10vw,10rem); line-height: 0.85; letter-spacing: 0.08em; text-transform: uppercase; background: linear-gradient(135deg,var(--gold-bright) 0%,var(--gold-primary) 40%,var(--ember) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; filter: drop-shadow(0 0 60px rgba(201,168,76,0.2)); }
+        .title-section { font-family: 'Cinzel',serif; font-size: clamp(2.5rem,6vw,6rem); line-height: 1; letter-spacing: 0.05em; text-transform: uppercase; }
+        .glass-premium { background: linear-gradient(135deg,rgba(37,30,24,0.9),rgba(26,20,16,0.95)); backdrop-filter: blur(30px) saturate(1.2); border: 1px solid var(--border-gold); box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5),inset 0 1px 0 rgba(255,255,255,0.03); position: relative; overflow: hidden; }
+        .glass-premium::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg,transparent,var(--gold-primary),transparent); opacity: 0.5; }
+        .card-3d { perspective: 1000px; transform-style: preserve-3d; }
+        .card-3d-inner { transition: transform 0.8s cubic-bezier(0.23,1,0.32,1); transform-style: preserve-3d; }
+        .card-3d:hover .card-3d-inner { transform: rotateY(5deg) rotateX(-3deg) translateZ(20px); }
+        .tag-premium { display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; background: linear-gradient(135deg,rgba(201,168,76,0.08),rgba(199,91,58,0.08)); border: 1px solid rgba(201,168,76,0.15); border-radius: 100px; font-size: 10px; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; color: var(--gold-primary); transition: all 0.4s ease; position: relative; overflow: hidden; }
+        .tag-premium::before { content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg,transparent,rgba(201,168,76,0.1),transparent); transition: left 0.6s ease; }
+        .tag-premium:hover::before { left: 100%; }
+        .tag-premium:hover { border-color: var(--gold-primary); box-shadow: 0 0 20px rgba(201,168,76,0.15); transform: translateY(-2px); }
+        .tag-premium .tag-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--gold-primary); box-shadow: 0 0 6px var(--gold-primary); }
+        .stat-bar { height: 3px; background: rgba(201,168,76,0.1); border-radius: 2px; overflow: hidden; }
+        .stat-bar-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg,var(--rust-primary),var(--gold-primary)); box-shadow: 0 0 10px rgba(201,168,76,0.3); transform-origin: left; transform: scaleX(0); }
+        .scroll-progress { position: fixed; top: 0; left: 0; height: 2px; background: linear-gradient(90deg,var(--rust-primary),var(--gold-primary),var(--ember)); z-index: 9999; transform-origin: left; transform: scaleX(0); }
+        .nav-link { position: relative; padding: 8px 0; font-size: 11px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-secondary); transition: color 0.3s ease; }
+        .nav-link::after { content: ''; position: absolute; bottom: 0; left: 0; width: 0; height: 1px; background: var(--gold-primary); transition: width 0.4s cubic-bezier(0.23,1,0.32,1); }
+        .nav-link:hover { color: var(--gold-primary); }
+        .nav-link:hover::after { width: 100%; }
+        .view-card { transition: all 0.5s cubic-bezier(0.23,1,0.32,1); filter: grayscale(0.6) brightness(0.8); }
+        .view-card:hover { filter: grayscale(0) brightness(1); transform: translateY(-8px) scale(1.02); }
+        .gallery-card { position: relative; overflow: hidden; border-radius: 24px; }
+        .gallery-card img { transition: transform 1.2s cubic-bezier(0.23,1,0.32,1),filter 0.8s ease; }
+        .gallery-card:hover img { transform: scale(1.08); filter: brightness(1.1); }
+        .gallery-card .gallery-overlay { position: absolute; inset: 0; background: linear-gradient(to top,rgba(13,10,8,0.95) 0%,rgba(13,10,8,0.3) 50%,transparent 100%); }
+        .gallery-card .gallery-content { position: absolute; bottom: 0; left: 0; right: 0; padding: 48px; transform: translateY(20px); opacity: 0.8; transition: all 0.6s cubic-bezier(0.23,1,0.32,1); }
+        .gallery-card:hover .gallery-content { transform: translateY(0); opacity: 1; }
+        .gallery-card .gallery-line { width: 60px; height: 2px; background: var(--gold-primary); margin-bottom: 16px; transform: scaleX(0); transform-origin: left; transition: transform 0.6s ease 0.2s; }
+        .gallery-card:hover .gallery-line { transform: scaleX(1); }
+        /* 嵌进作品集打开时滚动触发不稳定，改成默认可见，动画只做加分项 */
+        .reveal-up { opacity: 1; transform: none; }
+        .reveal-left { opacity: 1; transform: none; }
+        .reveal-right { opacity: 1; transform: none; }
+        .reveal-scale { opacity: 1; transform: none; }
+        .scene-badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 20px; background: rgba(201,168,76,0.1); border: 1px solid rgba(201,168,76,0.2); font-family: 'Cinzel',serif; font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--gold-primary); }
+        .scene-badge::before { content: ''; width: 6px; height: 6px; background: var(--ember); transform: rotate(45deg); }
+        .scroll-hint { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; animation: float 2s ease-in-out infinite; }
+        @keyframes float { 0%,100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-10px); } }
+        @media (pointer: coarse) { .cursor-dot,.cursor-ring { display: none; } body { cursor: auto; } }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-deep); }
+        ::-webkit-scrollbar-thumb { background: var(--rust-deep); border-radius: 3px; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .deco-border { position: relative; border: 1px solid var(--border-gold); }
+        .deco-border::before,.deco-border::after { content: ''; position: absolute; width: 20px; height: 20px; border: 2px solid var(--gold-primary); transition: all 0.5s ease; }
+        .deco-border::before { top: -1px; left: -1px; border-right: none; border-bottom: none; }
+        .deco-border::after { bottom: -1px; right: -1px; border-left: none; border-top: none; }
+        .deco-border:hover::before,.deco-border:hover::after { width: 100%; height: 100%; opacity: 0.3; }
+        .char-panel { position: relative; padding: 40px; background: linear-gradient(135deg,rgba(37,30,24,0.6),rgba(26,20,16,0.8)); border-left: 3px solid var(--gold-primary); }
+        .divider-animated { height: 1px; background: linear-gradient(90deg,transparent,var(--gold-primary),transparent); opacity: 0.3; transform: scaleX(1); transform-origin: center; }
+        .view-track { display: flex; gap: 1.5rem; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 1rem; scrollbar-width: none; }
+        .view-track::-webkit-scrollbar { display: none; }
+        .view-card-item { flex: none; width: 320px; scroll-snap-align: start; background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 20px; padding: 1.25rem; transition: all 0.5s cubic-bezier(0.23,1,0.32,1); position: relative; overflow: hidden; }
+        .view-card-item::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg,rgba(212,168,67,0.03),transparent 50%); opacity: 0; transition: opacity 0.5s ease; }
+        .view-card-item:hover::before { opacity: 1; }
+        .view-card-item:hover { border-color: var(--border-gold); transform: translateY(-8px); box-shadow: 0 20px 40px -10px rgba(0,0,0,0.5), 0 0 30px rgba(212,168,67,0.05); }
+        .view-card-item img { filter: grayscale(100%) contrast(1.1); transition: all 0.6s cubic-bezier(0.23,1,0.32,1); }
+        .view-card-item:hover img { filter: grayscale(0%) contrast(1); }
+        .magnetic-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border: 1px solid var(--border-subtle); border-radius: 50%; background: rgba(22,18,16,0.8); color: var(--text-secondary); transition: all 0.3s ease; cursor: none; }
+        .magnetic-btn:hover { border-color: var(--gold-primary); color: var(--gold-primary); background: rgba(212,168,67,0.05); box-shadow: 0 0 30px rgba(212,168,67,0.1); }
+    </style>
+<base target="_blank">
+</head>
+<body>
+    <div class="cursor-dot" id="cursor-dot"></div>
+    <div class="cursor-ring" id="cursor-ring"></div>
+    <div class="scroll-progress" id="scroll-progress"></div>
+    <canvas id="ember-canvas"></canvas>
+    <div class="rust-overlay"></div>
+
+    <nav class="fixed top-0 w-full z-50 px-8 py-6 flex justify-between items-center" style="background: linear-gradient(to bottom,rgba(13,10,8,0.9),transparent);">
+        <div class="flex items-center gap-4">
+            <div class="w-10 h-10 border border-[var(--gold-primary)]/30 flex items-center justify-center" style="transform: rotate(45deg);">
+                <span class="font-cinzel text-[var(--gold-primary)] text-sm font-bold" style="transform: rotate(-45deg);">A</span>
+            </div>
+            <div>
+                <div class="font-cinzel text-lg font-bold tracking-[0.2em] text-[var(--gold-primary)]">AETHERLAND</div>
+                <div class="font-sans text-[9px] tracking-[0.4em] text-[var(--text-muted)] uppercase">Embers of Rust</div>
+            </div>
+        </div>
+        <div class="flex items-center gap-12">
+            <a href="#linola" class="nav-link">01 · 莉诺拉</a>
+            <a href="#sid" class="nav-link">02 · 锡德</a>
+            <a href="#gallery" class="nav-link">Gallery</a>
+            <div class="w-px h-6 bg-[var(--border-gold)]"></div>
+            <span class="font-cinzel text-[10px] text-[var(--text-muted)] tracking-[0.3em]">2026</span>
+        </div>
+    </nav>
+
+    <section class="h-screen flex items-center justify-center relative overflow-hidden" id="hero">
+        <div class="absolute inset-0 z-0">
+            <!-- 🚨 【替换位置1】首页主视觉背景图 - 建议：艾瑟兰废墟城堡全景，锈蚀与金色微光交织，暗调史诗感 -->
+            <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/HIfkbZXjPoQ0OXxcQEDcdJUrnxe" class="w-full h-full object-cover scale-110" id="hero-img" alt="Hero Background">
+            <div class="absolute inset-0 bg-gradient-to-b from-[#0D0A08]/80 via-[#0D0A08]/40 to-[#0D0A08]"></div>
+            <div class="absolute inset-0 bg-gradient-to-r from-[#0D0A08]/60 via-transparent to-[#0D0A08]/60"></div>
+            <div class="absolute inset-0" style="background: radial-gradient(ellipse at 50% 40%, rgba(201,168,76,0.12) 0%, transparent 60%);"></div>
+        </div>
+        <div class="z-10 px-4 text-center relative max-w-5xl mx-auto">
+            <div class="mb-8 flex items-center justify-center gap-4">
+                <div class="h-px w-16 bg-gradient-to-r from-transparent to-[var(--gold-primary)]"></div>
+                <p class="font-cinzel text-[11px] uppercase tracking-[0.8em] text-[var(--gold-dim)] font-semibold" id="hero-subtitle">锈蚀之心 · 百年余烬</p>
+                <div class="h-px w-16 bg-gradient-to-l from-transparent to-[var(--gold-primary)]"></div>
+            </div>
+            <h1 class="title-giant italic mb-6" id="hero-title">
+                <span class="block">锈铁童话</span>
+                <span class="block" style="-webkit-text-fill-color: var(--ember); filter: drop-shadow(0 0 40px rgba(199,91,58,0.3));">艾瑟兰余烬</span>
+            </h1>
+            <p class="font-sans text-[10px] uppercase tracking-[0.6em] text-[var(--text-muted)] font-semibold mt-10" id="hero-en">RUSTED FAIRYTALE: EMBERS OF AETHERLAND</p>
+            <div class="mt-12 flex items-center justify-center gap-6">
+                <div class="w-2 h-2 rounded-full bg-[var(--ember)] animate-pulse"></div>
+                <span class="font-serif-cn text-sm text-[var(--text-secondary)] tracking-widest">百年沉睡 · 宿命觉醒</span>
+                <div class="w-2 h-2 rounded-full bg-[var(--gold-primary)] animate-pulse" style="animation-delay: 0.5s;"></div>
+            </div>
+        </div>
+        <div class="scroll-hint">
+            <span class="font-sans text-[9px] tracking-[0.3em] text-[var(--text-muted)] uppercase">Scroll</span>
+            <svg width="20" height="30" viewBox="0 0 20 30" fill="none" class="text-[var(--gold-primary)]">
+                <rect x="1" y="1" width="18" height="28" rx="9" stroke="currentColor" stroke-width="1.5" opacity="0.5"/>
+                <circle cx="10" cy="10" r="3" fill="currentColor" class="animate-bounce"/>
+            </svg>
+        </div>
+    </section>
+
+    <section class="py-32 px-6 md:px-16 max-w-[1000px] mx-auto relative" id="intro">
+        <div class="divider-animated mb-16"></div>
+        <div class="text-center reveal-up">
+            <div class="scene-badge mb-8 inline-flex">World Lore</div>
+            <p class="font-serif-cn text-xl md:text-2xl text-[var(--text-secondary)] leading-[2] italic tracking-wide">
+                "艾瑟兰，一座依托本源核心魔法与「锈蚀之心」运转的机械童话王国。<br>
+                独有的生命之锈流淌于大地、金属与万物之间，让钢铁拥有温度、齿轮拥有心跳……<br>
+                <span class="text-[var(--gold-primary)]">直到那一天，毁灭性黯蚀风暴席卷全境，繁华城堡轰然崩塌，文明一夜覆灭。"</span>
+            </p>
+            <div class="mt-12 flex justify-center">
+                <div class="w-px h-20 bg-gradient-to-b from-[var(--gold-primary)] to-transparent opacity-30"></div>
+            </div>
+        </div>
+    </section>
+
+    <section id="linola" class="py-32 px-6 md:px-16 max-w-[1600px] mx-auto relative">
+        <div class="absolute top-32 left-8 font-cinzel text-[120px] font-black text-[var(--gold-primary)] opacity-[0.03] leading-none select-none pointer-events-none">01</div>
+        <div class="mb-20 flex items-end justify-between">
+            <div class="reveal-left">
+                <span class="font-sans text-[10px] font-bold uppercase tracking-[0.4em] text-[var(--ember)] block mb-4">Character Dossier</span>
+                <h2 class="title-section text-[var(--text-primary)]">莉诺拉</h2>
+                <p class="font-cinzel text-sm text-[var(--text-muted)] mt-3 tracking-[0.2em]">LINOLA AETHERLAND</p>
+            </div>
+            <div class="text-right reveal-right">
+                <div class="flex gap-3 justify-end mb-4">
+                    <span class="tag-premium"><span class="tag-dot"></span>锈蚀共生</span>
+                    <span class="tag-premium"><span class="tag-dot"></span>微光救赎</span>
+                    <span class="tag-premium"><span class="tag-dot"></span>血脉宿命</span>
+                </div>
+                <p class="font-serif-cn text-sm text-[var(--text-muted)]">末代公主 · 锈蚀之心唯一血脉共鸣者</p>
+            </div>
+        </div>
+        <div class="relative group mb-20 reveal-scale">
+            <div class="scene-badge absolute top-8 left-8 z-20">Scene Render · 16:9</div>
+            <div class="max-w-[1350px] mx-auto">
+                <div class="deco-border rounded-[2rem] overflow-hidden">
+                    <!-- 🚨 【替换位置2】莉诺拉场景图 - 建议：莉诺拉在废弃城堡废墟中苏醒，金色微光环绕 -->
+                    <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/EPXJbHBj9oVhLfxybDAcvc7BnSb" class="w-full aspect-video object-cover transition duration-[1.5s] group-hover:scale-105">
+                </div>
+            </div>
+            <div class="absolute bottom-8 right-8 glass-premium p-6 rounded-xl max-w-sm card-3d">
+                <div class="card-3d-inner">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="w-8 h-8 rounded-full bg-[var(--ember)]/20 flex items-center justify-center">
+                            <span class="text-[var(--ember)] text-xs">♦</span>
+                        </div>
+                        <span class="font-cinzel text-xs text-[var(--gold-primary)] tracking-widest">CHAPTER I</span>
+                    </div>
+                    <p class="font-serif-cn text-sm text-[var(--text-secondary)]">废弃城堡 · 百年沉眠后苏醒</p>
+                </div>
+            </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-16 items-start">
+            <div class="lg:col-span-5 space-y-10 reveal-left">
+                <div class="char-panel">
+                    <h3 class="font-cinzel text-4xl font-bold text-[var(--text-primary)] mb-2">破碎公主</h3>
+                    <p class="font-cinzel text-xs text-[var(--gold-primary)] tracking-[0.3em] mb-6">THE FRACTURED PRINCESS</p>
+                    <blockquote class="font-serif-cn text-base text-[var(--text-secondary)] italic border-l-2 border-[var(--ember)] pl-6 mb-8 leading-relaxed">"温柔，是为了在锈蚀与黑暗中，守护最后一丝生命的微光。"</blockquote>
+                    <div class="space-y-6">
+                        <div><div class="flex justify-between mb-2"><span class="font-sans text-[10px] uppercase tracking-[0.2em] text-[var(--text-muted)]">生命之锈共鸣</span><span class="font-cinzel text-xs text-[var(--gold-primary)]">S</span></div><div class="stat-bar"><div class="stat-bar-fill" data-width="95"></div></div></div>
+                        <div><div class="flex justify-between mb-2"><span class="font-sans text-[10px] uppercase tracking-[0.2em] text-[var(--text-muted)]">王室血脉之力</span><span class="font-cinzel text-xs text-[var(--gold-primary)]">SS</span></div><div class="stat-bar"><div class="stat-bar-fill" data-width="100"></div></div></div>
+                        <div><div class="flex justify-between mb-2"><span class="font-sans text-[10px] uppercase tracking-[0.2em] text-[var(--text-muted)]">锈蚀抗性</span><span class="font-cinzel text-xs text-[var(--text-muted)]">C</span></div><div class="stat-bar"><div class="stat-bar-fill" data-width="35"></div></div></div>
+                    </div>
+                </div>
+                <div class="space-y-4 text-sm text-[var(--text-secondary)] leading-[2]">
+                    <p>艾瑟兰末代公主，锈蚀之心唯一血脉共鸣者。浅棕蓬松长卷发，眉眼柔软温婉；脖颈、手腕、侧脸布满淡红褐色锈蚀纹路。</p>
+                    <p>身着破损复古宫廷长裙，头戴锈蚀雕花王冠。能释放暖金色微光净化蚀骨黑雾，是唯一可触碰本源核心魔法的天命者。</p>
+                </div>
+            </div>
+            <div class="lg:col-span-7 reveal-right">
+                <div class="glass-premium p-2 rounded-[2rem] relative group card-3d">
+                    <div class="card-3d-inner">
+                        <div class="rounded-[1.5rem] overflow-hidden bg-[#1A1410] aspect-square lg:aspect-[4/3]">
+                            <!-- 🚨 【替换位置3】莉诺拉动态GIF - 建议：莉诺拉释放金色生命之锈微光，净化黑雾 -->
+                            <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/QraObbnLgooNn4xbfRic8FTQnDh" class="w-full h-full object-cover">
+                        </div>
+                        <div class="absolute top-6 right-6 flex items-center gap-2 bg-black/60 backdrop-blur px-4 py-2 rounded-full border border-[var(--gold-primary)]/20">
+                            <div class="w-2 h-2 rounded-full bg-[var(--ember)] animate-pulse"></div>
+                            <span class="font-sans text-[9px] text-[var(--gold-primary)] uppercase tracking-wider">Animation</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-12">
+                    <div class="flex items-center justify-between mb-8">
+                        <h4 class="font-sans text-[10px] font-black uppercase tracking-[0.4em] text-[var(--text-muted)] flex items-center gap-4">Character Specs<div class="h-px w-20 bg-[var(--border-gold)]"></div></h4>
+                    </div>
+                    <div class="grid grid-cols-3 gap-4">
+                        <!-- 🚨 【替换位置4】莉诺拉正视图 - 建议：正面全身立绘，展示锈蚀纹路、破损长裙、王冠细节 -->
+                        <div class="view-card-item">
+                            <div class="aspect-[3/4] rounded-xl overflow-hidden mb-4 bg-[#0D0A08]"><img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SCrObPSecoImgcx0s3WcRQHvnpe" class="w-full h-full object-cover"></div>
+                            <div class="flex justify-between items-center"><span class="font-sans text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">Front</span><span class="font-cinzel text-[9px] text-[var(--rust-primary)]">01/03</span></div>
+                        </div>
+                        <!-- 🚨 【替换位置5】莉诺拉侧视图 - 建议：侧面全身立绘，展示机械关节衔接细节 -->
+                        <div class="view-card-item">
+                            <div class="aspect-[3/4] rounded-xl overflow-hidden mb-4 bg-[#0D0A08]"><img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JyNxbSwCYojC6ixYHlScaBUGnTc" class="w-full h-full object-cover"></div>
+                            <div class="flex justify-between items-center"><span class="font-sans text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">Side</span><span class="font-cinzel text-[9px] text-[var(--rust-primary)]">02/03</span></div>
+                        </div>
+                        <!-- 🚨 【替换位置6】莉诺拉背视图 - 建议：背面全身立绘，展示裙摆破损、背部锈蚀纹路 -->
+                        <div class="view-card-item">
+                            <div class="aspect-[3/4] rounded-xl overflow-hidden mb-4 bg-[#0D0A08]"><img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ArL1bsmSdoXIhjxpKiecm4DdnSd" class="w-full h-full object-cover"></div>
+                            <div class="flex justify-between items-center"><span class="font-sans text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">Back</span><span class="font-cinzel text-[9px] text-[var(--rust-primary)]">03/03</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="py-20 relative overflow-hidden">
+        <div class="absolute inset-0 flex items-center justify-center">
+            <div class="w-full h-px bg-gradient-to-r from-transparent via-[var(--gold-primary)]/20 to-transparent"></div>
+        </div>
+        <div class="text-center relative z-10">
+            <div class="inline-flex items-center gap-6 px-12 py-4 bg-[var(--bg-deep)] border border-[var(--border-gold)] rounded-full">
+                <div class="w-2 h-2 rounded-full bg-[var(--ember)]"></div>
+                <span class="font-cinzel text-xs text-[var(--gold-primary)] tracking-[0.4em]">THE JOURNEY CONTINUES</span>
+                <div class="w-2 h-2 rounded-full bg-[var(--gold-primary)]"></div>
+            </div>
+        </div>
+    </section>
+
+    <section id="sid" class="py-32 px-6 md:px-16 max-w-[1600px] mx-auto relative">
+        <div class="absolute top-32 right-8 font-cinzel text-[120px] font-black text-[var(--rust-primary)] opacity-[0.03] leading-none select-none pointer-events-none text-right">02</div>
+        <div class="mb-20 flex items-end justify-between">
+            <div class="reveal-left">
+                <span class="font-sans text-[10px] font-bold uppercase tracking-[0.4em] text-[var(--rust-primary)] block mb-4">Character Dossier</span>
+                <h2 class="title-section text-[var(--text-primary)]">锡德</h2>
+                <p class="font-cinzel text-sm text-[var(--text-muted)] mt-3 tracking-[0.2em]">SID · THE IRON GUARDIAN</p>
+            </div>
+            <div class="text-right reveal-right">
+                <div class="flex gap-3 justify-end mb-4">
+                    <span class="tag-premium" style="color: var(--rust-primary); border-color: rgba(160,82,45,0.3);"><span class="tag-dot" style="background: var(--rust-primary); box-shadow: 0 0 6px var(--rust-primary);"></span>伤痕骑士</span>
+                    <span class="tag-premium"><span class="tag-dot"></span>百年守护</span>
+                    <span class="tag-premium" style="color: var(--ember);"><span class="tag-dot" style="background: var(--ember);"></span>沉默忠臣</span>
+                </div>
+                <p class="font-serif-cn text-sm text-[var(--text-muted)]">皇家铁皮骑士 · 生命之锈原生机械生命体</p>
+            </div>
+        </div>
+        <div class="relative group mb-20 reveal-scale">
+            <div class="scene-badge absolute top-8 right-8 z-20" style="border-color: rgba(160,82,45,0.3); color: var(--rust-primary);"><span style="background: var(--rust-primary);"></span>Environmental Render · 16:9</div>
+            <div class="max-w-[1350px] mx-auto">
+                <div class="deco-border rounded-[2rem] overflow-hidden">
+                    <!-- 🚨 【替换位置7】锡德场景图 - 建议：锡德挡在莉诺拉身前，铁甲锈迹，胸口裂痕发光 -->
+                    <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Lp8vbvbZuoDL1zxXKNtcbd6pnjd" class="w-full aspect-video object-cover transition duration-[1.5s] group-hover:scale-105">
+                </div>
+            </div>
+            <div class="absolute bottom-8 left-8 glass-premium p-6 rounded-xl max-w-sm card-3d">
+                <div class="card-3d-inner">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="w-8 h-8 rounded-full bg-[var(--rust-primary)]/20 flex items-center justify-center"><span class="text-[var(--rust-primary)] text-xs">♦</span></div>
+                        <span class="font-cinzel text-xs text-[var(--rust-primary)] tracking-widest">CHAPTER I</span>
+                    </div>
+                    <p class="font-serif-cn text-sm text-[var(--text-secondary)]">废墟沉眠 · 钢铁壁垒</p>
+                </div>
+            </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-16 items-start">
+            <div class="lg:col-span-7 order-2 lg:order-1 reveal-left">
+                <div class="glass-premium p-2 rounded-[2rem] relative group card-3d">
+                    <div class="card-3d-inner">
+                        <div class="rounded-[1.5rem] overflow-hidden bg-[#1A1410] aspect-square lg:aspect-[4/3]">
+                            <!-- 🚨 【替换位置8】锡德动态GIF - 建议：锡德挥拳战斗、铁甲抗伤、机械关节活动 -->
+                            <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ZMR1bh4fCotqWvxb4gJcP8Ejn5e" class="w-full h-full object-cover">
+                        </div>
+                        <div class="absolute top-6 right-6 flex items-center gap-2 bg-black/60 backdrop-blur px-4 py-2 rounded-full border border-[var(--rust-primary)]/20">
+                            <div class="w-2 h-2 rounded-full bg-[var(--rust-primary)] animate-pulse"></div>
+                            <span class="font-sans text-[9px] text-[var(--rust-primary)] uppercase tracking-wider">Animation</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-12">
+                    <div class="flex items-center justify-between mb-8">
+                        <h4 class="font-sans text-[10px] font-black uppercase tracking-[0.4em] text-[var(--text-muted)] flex items-center gap-4"><div class="h-px w-20 bg-[var(--border-gold)]"></div>Mechanical Specs</h4>
+                    </div>
+                    <div class="grid grid-cols-3 gap-4">
+                        <!-- 🚨 【替换位置9】锡德正视图 - 建议：正面全身立绘，重甲锈迹、胸口裂痕、机械关节 -->
+                        <div class="view-card-item">
+                            <div class="aspect-[3/4] rounded-xl overflow-hidden mb-4 bg-[#0D0A08]"><img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CVnLbZU9yohB5zxMSFBcM0zfnJG" class="w-full h-full object-cover"></div>
+                            <div class="flex justify-between items-center"><span class="font-cinzel text-[9px] text-[var(--rust-primary)]">01/03</span><span class="font-sans text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">M_Front</span></div>
+                        </div>
+                        <!-- 🚨 【替换位置10】锡德侧视图 - 建议：侧面全身立绘，左肩凹陷伤痕、盔甲厚度 -->
+                        <div class="view-card-item">
+                            <div class="aspect-[3/4] rounded-xl overflow-hidden mb-4 bg-[#0D0A08]"><img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JxZybVdPFo7H0GxOarccoTZRnic" class="w-full h-full object-cover"></div>
+                            <div class="flex justify-between items-center"><span class="font-cinzel text-[9px] text-[var(--rust-primary)]">02/03</span><span class="font-sans text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">M_Side</span></div>
+                        </div>
+                        <!-- 🚨 【替换位置11】锡德背视图 - 建议：背面全身立绘，背部装甲、发条/机械结构 -->
+                        <div class="view-card-item">
+                            <div class="aspect-[3/4] rounded-xl overflow-hidden mb-4 bg-[#0D0A08]"><img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/EiVHbtU8monrxzxE0g4chsV1nlM" class="w-full h-full object-cover"></div>
+                            <div class="flex justify-between items-center"><span class="font-cinzel text-[9px] text-[var(--rust-primary)]">03/03</span><span class="font-sans text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">M_Back</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="lg:col-span-5 order-1 lg:order-2 space-y-10 reveal-right">
+                <div class="char-panel" style="border-left-color: var(--rust-primary);">
+                    <h3 class="font-cinzel text-4xl font-bold text-[var(--text-primary)] mb-2">伤痕骑士</h3>
+                    <p class="font-cinzel text-xs text-[var(--rust-primary)] tracking-[0.3em] mb-6">THE SCARRED KNIGHT</p>
+                    <blockquote class="font-serif-cn text-base text-[var(--text-secondary)] italic border-l-2 border-[var(--rust-primary)] pl-6 mb-8 leading-relaxed">"锈蚀是时间的勋章，守护是灵魂的刻印。"</blockquote>
+                    <div class="space-y-6">
+                        <div><div class="flex justify-between mb-2"><span class="font-sans text-[10px] uppercase tracking-[0.2em] text-[var(--text-muted)]">钢铁壁垒</span><span class="font-cinzel text-xs text-[var(--rust-primary)]">SS</span></div><div class="stat-bar"><div class="stat-bar-fill" data-width="100"></div></div></div>
+                        <div><div class="flex justify-between mb-2"><span class="font-sans text-[10px] uppercase tracking-[0.2em] text-[var(--text-muted)]">核心微光</span><span class="font-cinzel text-xs text-[var(--gold-primary)]">A</span></div><div class="stat-bar"><div class="stat-bar-fill" data-width="70"></div></div></div>
+                        <div><div class="flex justify-between mb-2"><span class="font-sans text-[10px] uppercase tracking-[0.2em] text-[var(--text-muted)]">锈蚀程度</span><span class="font-cinzel text-xs text-[var(--ember)]">B</span></div><div class="stat-bar"><div class="stat-bar-fill" data-width="55"></div></div></div>
+                    </div>
+                </div>
+                <div class="space-y-4 text-sm text-[var(--text-secondary)] leading-[2]">
+                    <p>皇家专属铁皮骑士，由生命之锈精铁锻造的机械生命体。高大重甲人形，全身覆满百年锈迹；左肩永久凹陷伤痕，胸口横贯巨大锈迹。</p>
+                    <p>盔甲内侧刻有莉诺拉幼时字迹：「锡德是我的骑士」；以钢铁壁垒抵御一切黑暗攻击，跨越百年坚守守护执念。</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="gallery" class="py-32 bg-[var(--bg-surface)]/50 border-t border-[var(--border-subtle)]">
+        <div class="px-6 md:px-16 mb-16 flex justify-between items-end max-w-[1600px] mx-auto">
+            <div class="reveal-left">
+                <span class="font-sans text-[10px] font-bold uppercase tracking-[0.4em] text-[var(--gold-dim)] block mb-4">World Exploration</span>
+                <h2 class="title-section text-[var(--text-primary)]">World Gallery</h2>
+                <p class="font-serif-cn text-sm text-[var(--text-muted)] mt-3">艾瑟兰世界 · 场景展示</p>
+            </div>
+            <div class="flex gap-4 reveal-right">
+                <button onclick="scrollGallery(-1050)" class="magnetic-btn w-14 h-14"><i data-lucide="arrow-left" class="w-5 h-5"></i></button>
+                <button onclick="scrollGallery(1050)" class="magnetic-btn w-14 h-14"><i data-lucide="arrow-right" class="w-5 h-5"></i></button>
+            </div>
+        </div>
+        <div id="gallery-slider" class="flex gap-10 overflow-x-auto no-scrollbar px-6 md:px-16 pb-8 snap-x scroll-smooth">
+            <div class="flex-none w-[90vw] md:w-[78vw] snap-center gallery-card">
+                <!-- 🚨 【替换位置12】画廊场景01 - 建议：废弃王城全景，锈蚀城堡断壁残垣，金色微光 -->
+                <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ZFBmbyORroM99xx2X7xcjVTenLe" class="w-full h-full object-cover">
+                <div class="gallery-overlay"></div>
+                <div class="gallery-content">
+                    <div class="gallery-line"></div>
+                    <span class="font-cinzel text-[10px] text-[var(--gold-primary)] tracking-[0.4em] uppercase block mb-3">Chapter 01</span>
+                    <h3 class="font-cinzel text-3xl md:text-5xl font-black uppercase italic tracking-tighter text-[var(--text-primary)] mb-4">沉眠古堡<br><span class="text-[var(--gold-primary)]">金芒破锈</span></h3>
+                    <p class="font-serif-cn text-sm text-[var(--text-secondary)] max-w-lg leading-relaxed">整座废弃王城被厚重红褐色锈雾笼罩，崩塌的尖顶城堡断壁残垣交错。远古能源装置缓缓复苏，金色微光穿透层层锈蚀碎石。</p>
+                </div>
+            </div>
+            <div class="flex-none w-[90vw] md:w-[78vw] snap-center gallery-card">
+                <!-- 🚨 【替换位置13】画廊场景02 - 建议：黑魔法森林，永夜黑雾，枯朽机械古树 -->
+                <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/PMu4bre8cowLlPxU84Bc5N8BnMg" class="w-full h-full object-cover">
+                <div class="gallery-overlay"></div>
+                <div class="gallery-content">
+                    <div class="gallery-line" style="background: var(--ember);"></div>
+                    <span class="font-cinzel text-[10px] text-[var(--ember)] tracking-[0.4em] uppercase block mb-3">Chapter 02</span>
+                    <h3 class="font-cinzel text-3xl md:text-5xl font-black uppercase italic tracking-tighter text-[var(--text-primary)] mb-4">暗林蚀雾<br><span class="text-[var(--ember)]">魔法决战</span></h3>
+                    <p class="font-serif-cn text-sm text-[var(--text-secondary)] max-w-lg leading-relaxed">整片黑魔法森林被浓稠永夜黑雾包裹，枯朽的巨型机械古树扭曲丛生。虚空低语顺着黑雾钻入耳畔，异化傀儡疯狂围杀。</p>
+                </div>
+            </div>
+            <div class="flex-none w-[90vw] md:w-[78vw] snap-center gallery-card">
+                <!-- 🚨 【替换位置14】画廊场景03 - 建议：虚空领域，死寂深黑，悬浮锈蚀浮岛，暗影高台 -->
+                <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DLGubyjtToHBr8xidWocseDdnEb" class="w-full h-full object-cover">
+                <div class="gallery-overlay"></div>
+                <div class="gallery-content">
+                    <div class="gallery-line" style="background: var(--rust-primary);"></div>
+                    <span class="font-cinzel text-[10px] text-[var(--rust-primary)] tracking-[0.4em] uppercase block mb-3">Chapter 03</span>
+                    <h3 class="font-cinzel text-3xl md:text-5xl font-black uppercase italic tracking-tighter text-[var(--text-primary)] mb-4">玫瑰渡桥<br><span class="text-[var(--rust-primary)]">王国复苏</span></h3>
+                    <p class="font-serif-cn text-sm text-[var(--text-secondary)] max-w-lg leading-relaxed">机械花海遍地盛放，齿轮轰鸣作响，万物复苏、秩序重启。历经百年沉沦与跋涉，破碎的艾瑟兰，正式迎来全新的重启纪元。</p>
+                </div>
+            </div>
+        </div>
+        <div class="flex justify-center gap-3 mt-8">
+            <div class="w-12 h-1 rounded-full bg-[var(--gold-primary)]"></div>
+            <div class="w-12 h-1 rounded-full bg-[var(--border-gold)]"></div>
+            <div class="w-12 h-1 rounded-full bg-[var(--border-gold)]"></div>
+        </div>
+    </section>
+
+    <footer class="py-20 border-t border-[var(--border-subtle)] relative overflow-hidden">
+        <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <span class="font-cinzel text-[20vw] font-black text-[var(--gold-primary)] opacity-[0.02] select-none">AETHERLAND</span>
+        </div>
+        <div class="text-center relative z-10">
+            <div class="flex items-center justify-center gap-6 mb-8">
+                <div class="h-px w-24 bg-gradient-to-r from-transparent to-[var(--border-gold)]"></div>
+                <div class="w-3 h-3 border border-[var(--gold-primary)] rotate-45"></div>
+                <div class="h-px w-24 bg-gradient-to-l from-transparent to-[var(--border-gold)]"></div>
+            </div>
+            <p class="font-cinzel text-xs text-[var(--text-muted)] tracking-[0.5em] uppercase">© 2026 锈铁童话：艾瑟兰余烬<br><span class="text-[10px] tracking-[0.3em] mt-2 block">Rusted Fairytale: Embers of Aetherland</span></p>
+        </div>
+    </footer>
+
+    <script src="https://lf-cdn.coze.cn/obj/unpkg/flow-platform/chat-app-sdk/1.2.0-beta.19/libs/cn/index.js"></script>
+    <script>
+      const botClient = new CozeWebSDK.WebChatClient({
+        config: { type: 'bot', bot_id: '7632614250493722667', isIframe: false },
+        auth: { type: 'token', token: 'pat_wFBvfzLeMWkz4qonvhK18xHlZOIq3nEVBuFE6zkDJzUNLwIh3GnzpfuoMoYuAK8w', onRefreshToken: function () { return 'pat_8Aq8xYQZGhohoVLURFnwBL2yI25cDjRqMwGtuc2sh6Tmy86JMzjecpEgt8JGsPf3' } },
+        userInfo: { id: 'collaborator_01', nickname: '协作员' },
+        ui: {
+          base: { icon: 'https://lf-coze-web-cdn.coze.cn/obj/eden-cn/lm-lgvj/ljhwZthlaukjlkulzlp/coze/chatsdk-logo.png', layout: 'pc', lang: 'zh-CN', zIndex: 9999 },
+          header: { isShow: true, isNeedClose: true },
+          asstBtn: { isNeed: true },
+          footer: { isShow: true, expressionText: '莉诺拉已就绪' },
+          chatBot: { title: '莉诺拉', width: 390 }
+        }
+      });
+    </script>
+
+    <script>
+        if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
+        gsap.registerPlugin(ScrollTrigger);
+
+        const cursorDot = document.getElementById('cursor-dot');
+        const cursorRing = document.getElementById('cursor-ring');
+        let mouseX = 0, mouseY = 0, ringX = 0, ringY = 0;
+        document.addEventListener('mousemove', (e) => { mouseX = e.clientX; mouseY = e.clientY; cursorDot.style.left = mouseX + 'px'; cursorDot.style.top = mouseY + 'px'; });
+        function animateRing() { ringX += (mouseX - ringX) * 0.15; ringY += (mouseY - ringY) * 0.15; cursorRing.style.left = ringX + 'px'; cursorRing.style.top = ringY + 'px'; requestAnimationFrame(animateRing); }
+        animateRing();
+        document.querySelectorAll('a, button, .magnetic-btn, .tag-premium').forEach(el => {
+            el.addEventListener('mouseenter', () => { cursorDot.classList.add('hover'); cursorRing.classList.add('hover'); });
+            el.addEventListener('mouseleave', () => { cursorDot.classList.remove('hover'); cursorRing.classList.remove('hover'); });
+        });
+
+        gsap.to('#scroll-progress', { scaleX: 1, ease: 'none', scrollTrigger: { trigger: document.body, start: 'top top', end: 'bottom bottom', scrub: 0.3 } });
+
+        const canvas = document.getElementById('ember-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let width, height;
+        function resizeCanvas() { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        class Particle {
+            constructor() { this.reset(); }
+            reset() { this.x = Math.random() * width; this.y = height + Math.random() * 100; this.size = Math.random() * 2 + 0.5; this.speedY = Math.random() * 0.8 + 0.2; this.speedX = (Math.random() - 0.5) * 0.5; this.opacity = Math.random() * 0.6 + 0.2; this.life = Math.random() * 200 + 100; this.hue = Math.random() > 0.5 ? 35 : 15; }
+            update() { this.y -= this.speedY; this.x += this.speedX + Math.sin(this.y * 0.01) * 0.3; this.life--; this.opacity *= 0.995; if (this.life <= 0 || this.y < -10 || this.opacity < 0.01) this.reset(); }
+            draw() { ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fillStyle = `hsla(${this.hue},70%,60%,${this.opacity})`; ctx.fill(); ctx.beginPath(); ctx.arc(this.x, this.y, this.size * 3, 0, Math.PI * 2); ctx.fillStyle = `hsla(${this.hue},70%,60%,${this.opacity * 0.1})`; ctx.fill(); }
+        }
+        for (let i = 0; i < 60; i++) { particles.push(new Particle()); particles[i].y = Math.random() * height; }
+        function animateParticles() { ctx.clearRect(0, 0, width, height); particles.forEach(p => { p.update(); p.draw(); }); requestAnimationFrame(animateParticles); }
+        animateParticles();
+
+        if (window.gsap && window.ScrollTrigger) {
+        gsap.from('#hero-subtitle', { duration: 1, y: 30, opacity: 0, ease: 'power3.out', delay: 0.3 });
+        gsap.from('#hero-title', { duration: 1.5, y: 80, opacity: 0, ease: 'power4.out', delay: 0.5 });
+        gsap.from('#hero-en', { duration: 1, y: 20, opacity: 0, ease: 'power3.out', delay: 0.8 });
+        gsap.from('#hero-img', { duration: 2.5, scale: 1.15, ease: 'power2.out' });
+        gsap.to('#hero-img', { yPercent: 20, ease: 'none', scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: true } });
+
+        gsap.utils.toArray('.reveal-up').forEach(el => { gsap.to(el, { y: 0, opacity: 1, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 85%', toggleActions: 'play none none none' } }); });
+        gsap.utils.toArray('.reveal-left').forEach(el => { gsap.to(el, { x: 0, opacity: 1, duration: 1.2, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 85%', toggleActions: 'play none none none' } }); });
+        gsap.utils.toArray('.reveal-right').forEach(el => { gsap.to(el, { x: 0, opacity: 1, duration: 1.2, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 85%', toggleActions: 'play none none none' } }); });
+        gsap.utils.toArray('.reveal-scale').forEach(el => { gsap.to(el, { scale: 1, opacity: 1, duration: 1.5, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 85%', toggleActions: 'play none none none' } }); });
+        gsap.utils.toArray('.divider-animated').forEach(el => { gsap.to(el, { scaleX: 1, duration: 1.5, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 90%', toggleActions: 'play none none none' } }); });
+
+        document.querySelectorAll('.stat-bar-fill').forEach(bar => {
+            const width = bar.getAttribute('data-width');
+            gsap.to(bar, { scaleX: width / 100, duration: 1.5, ease: 'power3.out', scrollTrigger: { trigger: bar, start: 'top 90%', toggleActions: 'play none none none' } });
+        });
+        }
+
+
+        function scrollViews(id, amount) { document.getElementById(id).scrollBy({ left: amount, behavior: 'smooth' }); }
+        function scrollGallery(amount) { document.getElementById('gallery-slider').scrollBy({ left: amount, behavior: 'smooth' }); }
+    </script>
+</body>
+</html>
